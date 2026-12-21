@@ -252,11 +252,11 @@ console.log(
   "Verified all 15 base selections across both rows, sizes, allowances, widths and walls.",
 );
 
-const wyrm = {
+const stand = {
   ...o,
   cover: false,
   keys: false,
-  shell: "wyrm",
+  shell: "apothecary",
   w: 320,
   d: 260,
   z: 300,
@@ -268,7 +268,7 @@ const wyrm = {
   headroom: 1,
 };
 for (let n = 1; n <= 7; n++) {
-  const opt = { ...wyrm, n, h: n === 1 ? 2 : n === 7 ? 10 : 6 };
+  const opt = { ...stand, n, h: n === 1 ? 2 : n === 7 ? 10 : 6 };
   const p = pack(opt);
   manifold(p.tray, false);
   const [page] = layout(opt, [], "case");
@@ -283,10 +283,46 @@ for (let n = 1; n <= 7; n++) {
     0,
   );
 }
-const magnetic = { ...wyrm, mag: "42", align: true, n: 4, h: 6, levels: [4] };
-const original = pack({ ...magnetic, shell: "open" });
-const sculpted = pack(magnetic);
-manifold(sculpted.tray, false);
-assert.deepEqual(sculpted.rows, original.rows);
-assert.deepEqual(sculpted.base, original.base);
-console.log("Verified Watchwyrm seams, plate bounds and magnet positions.");
+const magnetic = {
+  ...stand,
+  mag: "42",
+  align: true,
+  basePattern: 3,
+  wall: 0.45,
+  n: 3,
+  h: 6,
+  levels: [4],
+};
+assert.equal(layout({ ...magnetic, d: 74 }, [], "case").length, 0);
+const rack = pack(magnetic);
+manifold(rack.tray, false);
+assert(Math.abs(rack.width - 118.2) < 1e-5);
+assert.equal(rack.breadth, 54.04);
+assert.equal(rack.depth, 40.4);
+const [rackPage] = layout(magnetic, [], "case");
+assert.equal(rackPage[0].parts.length, 1);
+assert.deepEqual(
+  stops(rackPage, 0.2).map((p) => [p.before, p.count]),
+  [
+    [15, 12],
+    [95, 12],
+  ],
+);
+for (let basePattern = 1; basePattern <= 15; basePattern++) {
+  const opt = { ...magnetic, basePattern };
+  const a = pack(opt),
+    b = pack({ ...opt, shell: "open" });
+  assert.deepEqual(a.base.poles, b.base.poles);
+  for (const [newHoles, originalHoles] of [
+    [a.base, b.base],
+    [a.rows[0], b.rows[0]],
+  ]) {
+    for (const [i, [x, y]] of originalHoles.centers.entries()) {
+      const column = Math.round((x - 24.7) / 31.4);
+      assert.deepEqual(newHoles.centers[i], [x + column * 3, y]);
+    }
+  }
+}
+console.log(
+  "Verified potion stand seams, plate bounds, magnet placement and pauses.",
+);

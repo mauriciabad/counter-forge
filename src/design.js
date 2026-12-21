@@ -1,4 +1,10 @@
-import { watchwyrm, wyrmHeight, wyrmSpan } from "./wyrm.js";
+import stand1 from "./stand1.json" with { type: "json" };
+import stand2 from "./stand2.json" with { type: "json" };
+import stand3 from "./stand3.json" with { type: "json" };
+import stand4 from "./stand4.json" with { type: "json" };
+import stand5 from "./stand5.json" with { type: "json" };
+import stand6 from "./stand6.json" with { type: "json" };
+import stand7 from "./stand7.json" with { type: "json" };
 import openTrays from "./open.json" with { type: "json" };
 import plainLids from "./plain-lids.json" with { type: "json" };
 import {
@@ -170,7 +176,63 @@ export function magnetCount(o, count) {
   const divider = selectedLevels(o).length * o.n * 4;
   return { counters, base, divider, total: counters + base + divider };
 }
+const stands = [null, stand1, stand2, stand3, stand4, stand5, stand6, stand7];
+
+// Keep the original chevron coordinate system for the counter and magnet
+// geometry. The stand has wider bays for the upright boards.
+function apothecary(o) {
+  const shape = stands[o.n],
+    pitch = shape.pitch;
+  const first = 24.7,
+    width = first * 2 + pitch * (o.n - 1);
+  const stack = thickness(o);
+  // A fixed 3.4 mm floor and an unscaled crown surround a stretchable band.
+  // Leave room for the highest selectable roof plus 0.8 mm of cover.
+  const shift = Math.max(-8, 3.4 + (o.h - 1) * stack + 3.6 - 27);
+  const body = morph(shape, shift, ([x, y, z]) => [
+    x + width / 2,
+    y + 22,
+    z + shift * Math.min(1, Math.max(0, (z - 8.93) / (26.63 - 8.93))),
+  ]);
+  const move = ([x, y]) => [
+    x + Math.round((x - first) / 31.4) * (pitch - 31.4),
+    y,
+  ];
+  const carrier = o.mag && o.align ? pockets(o, true) : null;
+  const base = carrier
+    ? {
+        centers: carrier.centers.map(move),
+        poles: carrier.poles,
+        bottom: 0.6,
+        roof: 2.8,
+      }
+    : null;
+  const rows = dividerRows(o, selectedLevels(o), stack, 3.4).map((row) => ({
+    ...row,
+    centers: row.centers.map(move),
+  }));
+  const tray = hollowDivider(
+    body,
+    base ? [base, ...rows] : rows,
+    o.mag ? distances(o).radius : 0,
+  );
+  if (base)
+    Object.assign(tray, { centers: base.centers, poles: base.poles, rows });
+  return {
+    tray,
+    base,
+    rows,
+    width,
+    depth: 39.4 + shift,
+    breadth: 54.04,
+    lift: 1,
+    keys: false,
+    spacing: pitch,
+    integrated: true,
+  };
+}
 export function pack(o) {
+  if (o.shell === "apothecary") return apothecary(o);
   const width = 18 + 31.4 * o.n,
     depth = 4.8 + o.h * 4.2 + 1;
   const { tray, lid } = cases[o.n][o.h];
@@ -190,7 +252,6 @@ export function pack(o) {
         ? z
         : z + (trayHeight - 28.6) * Math.min(1, (z - 8) / 20.1)
       : stretch(z, depth - 2.9);
-  const sculpt = bare && o.shell === "wyrm";
   const top = trayHeight + lift;
   // The magnetic tray replaces the lower floor with a 2.8 mm carrier.
   const body = morph(
@@ -203,17 +264,15 @@ export function pack(o) {
     ],
   );
   return {
-    width: width + (sculpt ? wyrmSpan : 0),
+    width,
+    breadth: bare ? 44 : 48.7,
+    spacing: 31.4,
     base,
     lift,
-    depth: sculpt ? Math.max(wyrmHeight, top + 7) : top + (bare ? 0 : 2.4),
+    depth: top + (bare ? 0 : 2.4),
     rows,
     keys,
-    tray: hollowDivider(
-      sculpt ? watchwyrm(body, width, top, o.n, openTrays[o.n], lift) : body,
-      rows,
-      o.mag ? distances(o).radius : 0,
-    ),
+    tray: hollowDivider(body, rows, o.mag ? distances(o).radius : 0),
     lid: !keys
       ? morph(plainLids[o.n], trayHeight, ([x, y, z]) => [
           x,
@@ -239,21 +298,22 @@ export function layout(o, ids, kind) {
     page.push({ label, parts, x, y });
   }
   if (kind === "case") {
-    const { width, depth, tray, lid, key, base } = pack(o);
-    if (o.cover === false) {
-      if (width > w || depth > o.z || d < 44) return [];
-      const parts = base
-        ? [
-            ["Alignment pockets", base, 0],
-            ["Tray", tray, 0],
-          ]
-        : [["Tray", tray, 0]];
+    const { width, depth, breadth, tray, lid, key, base, integrated } = pack(o);
+    if (o.cover === false || integrated) {
+      if (width > w || depth > o.z || d < breadth) return [];
+      const parts =
+        base && !integrated
+          ? [
+              ["Alignment pockets", base, 0],
+              ["Tray", tray, 0],
+            ]
+          : [["Tray", tray, 0]];
       return [
         [
           {
-            label: o.shell === "wyrm" ? "Watchwyrm" : "Table tray",
+            label: integrated ? "Apothecary stand" : "Table tray",
             parts,
-            x: (o.w - width + (o.shell === "wyrm" ? wyrmSpan : 0)) / 2,
+            x: (o.w - width) / 2,
             y: (o.d - 44) / 2,
           },
         ],

@@ -70,3 +70,29 @@ for (const h of [2, 6, 10])
 console.log(
   "Wall slices have open pockets, closed surfaces and preserve the original volume.",
 );
+
+// The stand includes its carrier in the same shell. Split all insertion
+// planes, then check that the pieces still account for the entire solid.
+for (const h of [2, 6, 10]) {
+  const o = {
+    shell: "apothecary",
+    cover: false,
+    n: 3,
+    h,
+    align: true,
+    mag: "44",
+    basePattern: 15,
+    wall: 0.4,
+    levels: Array.from({ length: h }, (_, i) => i + 1),
+    text: 0.8,
+    rim: 0.8,
+  };
+  const { base, tray, rows } = pack(o);
+  const pieces = wallSlices(tray, [base, ...rows]);
+  assert.equal(pieces.length, h + 2);
+  assert(
+    Math.abs(volume(tray) - pieces.reduce((v, p) => v + volume(p), 0)) < 1e-5,
+  );
+  for (const p of pieces) assert(volume(p) > 0);
+}
+console.log("Verified exploded stand sections including the integrated floor.");

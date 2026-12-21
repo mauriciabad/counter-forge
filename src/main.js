@@ -38,7 +38,7 @@ for (const name in sets) $("presets").append(button(name, () => load(name)));
 for (const k of Object.keys(presets)) $("printer").add(option(k));
 for (let n = 1; n <= 7; n++) $("cols").add(option(n));
 for (let n = 2; n <= 10; n++) $("height").add(option(n));
-$("cols").value = 4;
+$("cols").value = 3;
 $("height").value = 6;
 const colors = ["#000000", "#D35144", "#4A82ED", "#FFFFFF"];
 $("paints").innerHTML = colors
@@ -129,7 +129,7 @@ function config() {
     levels: q.mag ? levels : [],
     keys: q.shell === "travel",
     n: +q.cols,
-    cover: q.shell !== "open" && q.shell !== "wyrm",
+    cover: q.shell !== "open" && q.shell !== "apothecary",
     align: q.alignment === "on" && !!q.mag,
     h: +q.height,
     mag: q.mag ? q.mag + q.tol : "",
@@ -258,11 +258,11 @@ function draw() {
   const count = ids.length,
     capacity = o.h * o.n * 2,
     remaining = capacity - count;
-  const { width, depth } = pack(o);
+  const { width, depth, breadth } = pack(o);
   const dimensions =
     pretty(width + (o.cover ? 4.7 : 0)) +
     " × " +
-    (o.cover ? "48.7" : "44") +
+    pretty(breadth) +
     " × " +
     pretty(depth) +
     " mm";
@@ -273,8 +273,8 @@ function draw() {
     ? o.keys
       ? "Case, lid & keys"
       : "Tray & lift-off lid"
-    : o.shell === "wyrm"
-      ? "Watchwyrm"
+    : o.shell === "apothecary"
+      ? "Apothecary stand"
       : "Table tray";
   $("count").textContent = count + " counters";
   $("space").textContent =
@@ -401,8 +401,8 @@ function draw() {
     ? "Keys wedge by friction. No catch prevents them sliding out if the fit is loose. Test before carrying."
     : o.cover
       ? "The plain lid lifts straight off. Keep the case upright."
-      : o.shell === "wyrm"
-        ? "One color. Print upright on the flat base. Carry counters separately. Reduce columns if the horns and heads exceed your bed."
+      : o.shell === "apothecary"
+        ? "Print flat in one color. Slide counters out from either side. Carry them separately."
         : "Open sides, no lid and no slots.";
   $("baseview").hidden = !o.align;
   $("caseTools").hidden = view !== "case";
@@ -491,8 +491,8 @@ function draw() {
   $("heading").textContent = box
     ? o.cover
       ? "Travel case"
-      : o.shell === "wyrm"
-        ? "Watchwyrm"
+      : o.shell === "apothecary"
+        ? "Apothecary stand"
         : "Table tray"
     : plate
       ? "Print plate"
@@ -674,6 +674,8 @@ $("read").onchange = async (e) => {
     a.settings.alignment ??= "off";
     if (!["off", "on"].includes(a.settings.alignment)) throw Error();
     a.settings.shell ??= "travel";
+    const retired = a.settings.shell === "wyrm";
+    if (retired) a.settings.shell = "apothecary";
     const valid = (k) =>
       typeof k === "string" &&
       k.trim() &&
@@ -710,7 +712,9 @@ $("read").onchange = async (e) => {
     active = "";
     list();
     draw();
-    $("status").textContent = "Settings loaded.";
+    $("status").textContent = retired
+      ? "Settings loaded. The retired case was replaced with the Apothecary stand. Check bed fit before printing."
+      : "Settings loaded.";
   } catch {
     $("status").textContent = "Choose a valid Counter Forge settings file.";
   }

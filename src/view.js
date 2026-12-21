@@ -1,4 +1,3 @@
-import head from "./dragon.json" with { type: "json" };
 import { wallSlices } from "./slices.js";
 import { pitch } from "./pockets.js";
 import * as T from "three";
@@ -154,7 +153,7 @@ function clear() {
   }
   objects.length = caps.length = stencil.length = 0;
 }
-let showWyrm = false;
+let showStand = false;
 let span = 45,
   high = 24,
   bounds,
@@ -208,8 +207,8 @@ function home() {
       last === "plate"
         ? new T.Vector3(0, -0.01, 500)
         : last === "case"
-          ? showWyrm
-            ? new T.Vector3(210, -340, 201)
+          ? showStand
+            ? new T.Vector3(135, -340, 258)
             : new T.Vector3(63, -340, 238)
           : new T.Vector3(75, -215, 252),
     );
@@ -244,7 +243,7 @@ const easing = (x) => {
 const wallGap = 38;
 let wallCount = 0;
 function explodedHeight(t) {
-  return baseHigh + (135 + wallCount * wallGap) * t;
+  return baseHigh + ((showStand ? 175 : 135) + wallCount * wallGap) * t;
 }
 let baseSpan = 0,
   baseHigh = 0;
@@ -295,13 +294,11 @@ function apply() {
     m.visible = true;
     if (kind === "whole") {
       m.visible = t === 0;
-    } else if (kind === "head") {
-      m.visible = t > 0;
-      m.position.x += layer * t * 14;
     } else if (kind === "slice") {
       m.visible = t > 0;
       m.position.z += layer * travel - shift;
-    } else if (kind === "base") {
+    } else if (kind === "base" || kind === "cutBase") {
+      if (kind === "cutBase") m.visible = t > 0;
       m.position.z -= t * 48 + shift;
     } else if (kind === "floor") {
       m.position.z -= t * 24 + shift;
@@ -379,7 +376,7 @@ function remember(i, kind, layer = 0) {
 export function show(id, o, view, ids, page) {
   clear();
   moving = [];
-  showWyrm = o.shell === "wyrm";
+  showStand = o.shell === "apothecary";
   const box = view === "case",
     plate = view === "plate",
     h = thickness(o);
@@ -421,11 +418,25 @@ export function show(id, o, view, ids, page) {
     }
   }
   if (box) {
-    const { tray, lid, key, width, depth, base, lift, rows, keys } = pack(o);
+    const {
+      tray,
+      lid,
+      key,
+      width,
+      depth,
+      base,
+      lift,
+      rows,
+      keys,
+      spacing,
+      integrated,
+    } = pack(o);
     wallCount = rows.length;
     if (base) {
-      add(base, o.casepaint, 0, 0, 0, 0, false, "casepaint");
-      remember(objects.length - 1, "base");
+      if (!integrated) {
+        add(base, o.casepaint, 0, 0, 0, 0, false, "casepaint");
+        remember(objects.length - 1, "base");
+      }
       if ($("baseDiscs").checked)
         for (const [i, [x, y]] of base.centers.entries())
           for (const side of [0, 1]) {
@@ -441,26 +452,16 @@ export function show(id, o, view, ids, page) {
           }
     }
     add(tray, o.casepaint, 0, 0, 0, 0, false, "casepaint");
-    if (rows.length) {
+    const cutBase = integrated && base;
+    if (rows.length || cutBase) {
       remember(objects.length - 1, "whole");
-      // Explode the two solid ornaments away from the core so slicing
-      // the magnet levels never cuts across eyes, fangs or horns.
-      const core = showWyrm ? pack({ ...o, shell: "open" }) : { tray, width };
-      if (showWyrm)
-        for (const side of [-1, 1]) {
-          add(
-            head,
-            o.casepaint,
-            side < 0 ? 0 : core.width,
-            22,
-            0,
-            side < 0 ? Math.PI : 0,
-            false,
-            "casepaint",
-          );
-          remember(objects.length - 1, "head", side);
-        }
-      wallSlices(core.tray, rows).forEach((part, i) => {
+      const sections = wallSlices(tray, cutBase ? [base, ...rows] : rows);
+      if (cutBase) {
+        add(sections.shift(), o.casepaint, 0, 0, 0, 0, false, "casepaint");
+        objects.at(-1).userData.transient = true;
+        remember(objects.length - 1, "cutBase");
+      }
+      sections.forEach((part, i) => {
         add(part, o.casepaint, 0, 0, 0, 0, false, "casepaint");
         const section = objects.at(-1);
         section.userData.transient = true;
@@ -521,7 +522,7 @@ export function show(id, o, view, ids, page) {
     if ($("visible").checked) {
       ids.slice(0, o.n * 2 * o.h).forEach((label, i) => {
         const slot = i % (o.n * 2),
-          x = 24.7 + 31.4 * (slot % o.n),
+          x = 24.7 + spacing * (slot % o.n),
           far = slot >= o.n;
         const n = objects.length;
         piece(
@@ -535,7 +536,7 @@ export function show(id, o, view, ids, page) {
       });
     }
     span = (width + 10) * 1.13 + 15;
-    high = 56 + depth * 0.92;
+    high = 56 + depth * 0.92 + (showStand ? Math.max(0, width - 95) * 0.24 : 0);
     baseHigh = high;
     baseSpan = span;
     const t = +$("spread").value / 100;
