@@ -551,3 +551,11 @@ dialog p {
     font-size: 14px;
   }
 }
+#need,
+#gap {
+  color: #f3d795;
+  font-weight: 700;
+}
+#gap {
+  font-size: 15px;
+}

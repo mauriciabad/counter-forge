@@ -56,23 +56,13 @@ body=eased(shape,0,3.4,.28)
 tray=loft(shape,[(0,.28),(.28,0),(2.8,0)])
 roof=loft(shape,[(2.8,0),(3.12,0),(3.2992,.0644),(3.4,.28)])
 assets={'plain':tidy(body),'roof':tidy(roof)}
-for size in [3,4]:
- for allowance in [.2,.4]:
-  rad=(size+allowance)/2
-  off=rad+.9
-  centers=[];cuts=[]
-  for side in [-1,1]:
-   for upper in [False,True]:
-    x=W/2+side*(W/4+(-1 if upper else 1)*off*np.sin(np.pi/9))
-    y=S/2+(H-off*np.cos(np.pi/9) if upper else off*np.cos(np.pi/9))
-    centers.append([x,y])
-    assert disc(x,y,rad).distance(shape.exterior)>.89
-    cuts.append(straight(disc(x,y,rad),.6,3))
-
-  key=str(size)+str(int(allowance*10))
-  assets[key]=tidy(tm.boolean.difference([tray,*cuts]))
-  assets[key]['centers']=centers
-
+def blank(m):
+ data=tidy(m)
+ # Keep the ordered top perimeter so the browser can triangulate around the pockets.
+ data['rim']=[i for i,v in enumerate(data['v']) if v[2]==2.8]
+ data['f']=[t for t in data['f'] if any(data['v'][i][2]!=2.8 for i in t)]
+ return data
+assets['blank']=blank(tray)
 # Frame made independently of the text; split for optional power / toughness colors.
 def border(p):
  return loft(p,[(3.4,0),(4.03,0),(4.14,.045),(4.2,.15)])
@@ -99,15 +89,7 @@ def case(n,h):
  if h==2:
   # Lower magnetic base. Two discs sit under the leading pair of each chevron.
   lower=loft(foot,[(0,.28),(.28,0),(2.8,0)])
-  for code in ['32','34','42','44']:
-   r=(int(code[0])+int(code[1])/10)/2
-   xy=[(cx+side*(a-14.92),.4+b if side==1 else 43.6-b)
-       for cx in xs for side in [1,-1] for a,b in assets[code]['centers'][1::2]]
-   assert all(disc(x,y,r).distance(foot.boundary)>.85 for x,y in xy)
-   pockets=[straight(disc(x,y,r),.6,3) for x,y in xy]
-   m=tidy(tm.boolean.difference([lower,*pockets]))
-   m['centers']=xy
-   bases[str(n)+code]=m
+  bases[n]=blank(lower)
  base=eased(foot,0,2.4,.28)
  b=zig(13.9)
  divider=Polygon([(6,13.9)]+b+[(W-6,13.9),(W-6,H-13.9)]+mirror(b)+[(6,H-13.9)]).simplify(.001)

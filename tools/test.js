@@ -95,3 +95,47 @@ for (o.cover of [true, false])
           o.cover,
         );
       }
+import { distances, pockets, pitch } from "../src/pockets.js";
+function manifold(mesh) {
+  const edges = new Set();
+  const pts = mesh.v.map((v) => v.map((t) => Math.round(t * 1e5)));
+  for (const f of mesh.f) {
+    const [a, b, c] = f.map((k) => pts[k]);
+    if ([a, b, c].every((p) => p[2] === 280000))
+      assert((b[0] - a[0]) * (c[1] - a[1]) > (c[0] - a[0]) * (b[1] - a[1]));
+  }
+  for (const f of mesh.f)
+    for (let i = 0; i < 3; i++) {
+      const j = f[i],
+        k = f[(i + 1) % 3];
+      assert(!edges.has(j + "-" + k));
+      edges.add(j + "-" + k);
+    }
+  for (const s of edges) assert(edges.has(s.split("-").reverse().join("-")), s);
+}
+for (o.mag of ["32", "34", "42", "44"])
+  for (o.wall of [0.4, 0.45, 0.6, 0.9]) {
+    const m = pockets(o);
+    manifold(m);
+    for (let side of [0, 2]) {
+      const [x, y] = m.centers[side],
+        [u, v] = m.centers[side + 1];
+      assert(
+        Math.abs(Math.hypot(x - u, y + pitch - v) - 2 * distances(o).offset) <
+          1e-8,
+      );
+      assert(
+        Math.abs(
+          (x - u) * 14.92 + (y + pitch - v) * 5.43 * (side === 0 ? 1 : -1),
+        ) < 1e-8,
+      );
+    }
+    for (o.n = 1; o.n <= 7; o.n++) {
+      const b = pockets(o, true);
+      manifold(b);
+      assert(b.centers.length === 4 * o.n);
+    }
+  }
+console.log(
+  "Verified paired pocket alignment and closed manifold meshes across all 128 variants.",
+);

@@ -1,5 +1,5 @@
 import openTrays from "./open.json" with { type: "json" };
-import bases from "./bases.json" with { type: "json" };
+import { pockets } from "./pockets.js";
 import solids from "./solids.json" with { type: "json" };
 import font from "./font.json" with { type: "json" };
 import a from "./cases1.json" with { type: "json" };
@@ -121,7 +121,7 @@ function morph(m, key, fn) {
 export function token(l, o) {
   const split = /^[+\-−]?\d+\/[+\-−]?\d+$/.test(l),
     ink = o.four ? 3 : 1;
-  const layers = [["Body", solids[o.mag || "plain"], 0]];
+  const layers = [["Body", o.mag ? pockets(o) : solids.plain, 0]];
   if (o.mag) layers.push(["Seal", solids.roof, 0]);
   if (split)
     layers.push(
@@ -161,7 +161,7 @@ export function pack(o) {
   const change = (thickness(o) - 4.2) * o.h + o.headroom - 1;
   const stretch = (z, limit) =>
     z <= 8 ? z : z + change * Math.min(1, (z - 8) / (limit - 8));
-  const base = o.mag && o.align ? bases[o.n + o.mag] : null;
+  const base = o.mag && o.align ? pockets(o, true) : null;
   const lift = base ? 1 : 0;
   const bare = o.cover === false;
   const trayHeight = depth + change - 2.4;

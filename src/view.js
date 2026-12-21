@@ -1,3 +1,4 @@
+import { pitch } from "./pockets.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { token, pack, thickness } from "./design.js";
@@ -96,7 +97,11 @@ function makeCuts() {
       square,
       new T.MeshBasicMaterial({
         side: T.DoubleSide,
-        color: m.material.color.clone().lerp(new T.Color(0xffae4e), 0.44),
+        color:
+          m.userData.tint ??
+          (m.geometry.type === "CylinderGeometry"
+            ? m.material.color
+            : m.material.color.clone().lerp(new T.Color(0xffae4e), 0.44)),
         stencilWrite: true,
         stencilFunc: T.NotEqualStencilFunc,
         stencilRef: 0,
@@ -179,6 +184,13 @@ function home() {
           ? new T.Vector3(63, -340, 238)
           : new T.Vector3(75, -215, 252),
     );
+  cam.zoom = 1;
+  ctl.update();
+  resize();
+}
+export function topView() {
+  ctl.target.copy(position);
+  cam.position.copy(position).add(new T.Vector3(0, -0.001, 500));
   cam.zoom = 1;
   ctl.update();
   resize();
@@ -273,9 +285,11 @@ export function show(id, o, view, ids, page) {
         z + (c ? gap * 1.1 : k === "Seal" ? gap * 0.92 : 0),
         turn,
       );
-      if (m.centers && o.mag && !box && view === "token") {
+      if (view === "chain" && k === "Body")
+        objects.at(-1).userData.tint = y === pitch ? 0xc2b696 : 0xe9dfbd;
+      if (m.centers && o.mag && !box) {
         for (const [i, [a, b]] of m.centers.entries()) {
-          if ($("discs").checked)
+          if ($("discs").checked || view !== "token")
             for (let side = 0; side < 2; side++) {
               const geom = new T.CylinderGeometry(
                 +o.mag[0] / 2,
@@ -353,7 +367,7 @@ export function show(id, o, view, ids, page) {
       piece(
         id,
         0,
-        view === "chain" ? i * 12.98 : 0,
+        view === "chain" ? i * pitch : 0,
         view === "stack" ? i * h : 0,
       );
     span = view === "chain" ? 48 : 40;

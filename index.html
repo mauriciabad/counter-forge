@@ -126,6 +126,16 @@
               </select></label
             >
           </div>
+          <label
+            >Wall between pocket and sloped edge<select id="wall">
+              <option value="0.4">0.40 mm · fine extrusion only</option>
+              <option value="0.45" selected>0.45 mm · one 0.45 mm line</option>
+              <option value="0.6">0.60 mm · more margin</option>
+              <option value="0.9">0.90 mm · thicker shell</option>
+            </select></label
+          >
+          <p id="clearance"></p>
+          <button id="inspectChain">Inspect magnetic contact</button>
           <p id="shopping"></p>
         </section>
         <section>
@@ -247,6 +257,10 @@
               value="0"
             />
           </div>
+          <div class="tools" id="chainTools">
+            <button id="sectionView">Top cutaway</button
+            ><button id="external">Exterior</button><span id="gap"></span>
+          </div>
           <div class="tools" id="boxtools">
             <label class="inline" id="baseview"
               ><input id="baseDiscs" type="checkbox" checked /> Base
@@ -306,6 +320,14 @@
         White details start at layer 18 and finish at 4.20 mm. Check thin
         strokes and bridges in the sliced preview. The four-color option changes
         filaments within the last four layers.
+      </p>
+      <h3>Check the edge wall</h3>
+      <p>
+        Choose a pocket wall at least as wide as one printable perimeter. Check
+        for an unbroken wall in sliced layers 4–14 with the default height. If
+        there are gaps or the wall is fragile, increase to 0.60 or 0.90 mm and
+        slice again. Use the same pocket size and wall for tokens and tray.
+        Distances assume centered discs and fully nested edges.
       </p>
       <h3>Pause to insert magnets</h3>
       <p>

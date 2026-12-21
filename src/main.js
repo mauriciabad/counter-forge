@@ -1,3 +1,4 @@
+import { distances } from "./pockets.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/alegreya-sans/latin-500.css";
 import "@fontsource/alegreya-sans/latin-700.css";
@@ -90,6 +91,7 @@ const fields = [
   "shell",
   "mag",
   "tol",
+  "wall",
   "printer",
   "palette",
   "casepaint",
@@ -206,6 +208,7 @@ $("custom").onsubmit = (e) => {
 };
 const pretty = (v) => +v.toFixed(2);
 function switchTo(next) {
+  if (view === "chain" && next !== "chain") $("axis").value = "off";
   view = next;
   if (view === "case") $("subject").value = "case";
   else if (view !== "plate" && $("subject").value === "case")
@@ -272,6 +275,24 @@ function draw() {
     " counters. " +
     dimensions +
     (o.cover ? " closed, excluding keys." : " · no lid or key slots.");
+  $("wall").disabled = $("inspectChain").disabled = !o.mag;
+  $("chainTools").hidden = view !== "chain" || !o.mag;
+  $("gap").textContent = $("clearance").textContent = "";
+  if (o.mag) {
+    const { gap, offset, wall } = distances(o);
+    $("gap").textContent =
+      gap.toFixed(2) +
+      " mm between discs · " +
+      (2 * offset).toFixed(2) +
+      " mm centers";
+    $("clearance").textContent =
+      "Both pairs sit normal to the shared edges. Nominal disc gap " +
+      gap.toFixed(2) +
+      " mm. " +
+      (wall < o.nozzle * 1.1
+        ? "Thin for your nozzle. Verify extrusion width or select a thicker wall."
+        : "Verify a continuous perimeter in the slicer.");
+  }
   $("tol").disabled = $("alignment").disabled = !o.mag;
   const { counters, base, total } = magnetCount(o, count);
   const bill = total
@@ -474,6 +495,7 @@ $("read").onchange = async (e) => {
     const f = input.files[0];
     if (!f || f.size > 300000) throw Error();
     const a = JSON.parse(await f.text());
+    a.settings.wall ??= "0.9";
     a.settings.alignment ??= "off";
     a.settings.shell ??= "travel";
     const valid = (k) =>
@@ -560,6 +582,18 @@ for (const id of [
       view = $("subject").value === "case" ? "case" : "token";
     draw();
   };
+$("inspectChain").onclick = $("sectionView").onclick = () => {
+  $("axis").value = "z";
+  $("slide").value = 47;
+  $("discs").checked = true;
+  switchTo("chain");
+  viewer?.topView();
+};
+$("external").onclick = () => {
+  $("axis").value = "off";
+  draw();
+  $("reset3").click();
+};
 $("explode").oninput = draw;
 $("slide").oninput = () => viewer?.cut();
 $("axis").onchange = () => {
