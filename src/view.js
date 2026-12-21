@@ -1,3 +1,4 @@
+import { wallSlices } from "./slices.js";
 import { pitch } from "./pockets.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -144,10 +145,11 @@ function clear() {
     scene.remove(m);
     m.material.dispose();
     for (const c of m.children) {
-      if (c.isLineSegments) c.geometry.dispose();
+      if (c.isLineSegments || c.userData.cutFace) c.geometry.dispose();
       c.material.dispose();
     }
-    if (m.geometry.type !== "BufferGeometry") m.geometry.dispose();
+    if (m.userData.transient || m.geometry.type !== "BufferGeometry")
+      m.geometry.dispose();
   }
   objects.length = caps.length = stencil.length = 0;
 }
@@ -233,7 +235,13 @@ const easing = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
 };
-let liftHeight = 0;
+// Each selected roof opens its own gap. Magnets rise halfway between
+// the pocket and the sealing face, without drifting sideways.
+const wallGap = 38;
+let wallCount = 0;
+function explodedHeight(t) {
+  return baseHigh + (135 + wallCount * wallGap) * t;
+}
 let baseSpan = 0,
   baseHigh = 0;
 export function explodeCase() {
@@ -249,7 +257,7 @@ export function explodeCase() {
     cut();
   }
   span = baseSpan + 38 * t;
-  high = baseHigh + 155 * t;
+  high = explodedHeight(t);
   apply();
   resize();
 }
@@ -275,25 +283,29 @@ function apply() {
   const t = last === "case" ? +$("spread").value / 100 : 0;
   $("open").disabled = !!t;
   $("load").disabled = !!t;
-  for (const { m, kind, x, y, z } of moving) {
+  const travel = t * wallGap,
+    shift = (wallCount * travel) / 2;
+  for (const { m, kind, x, y, z, layer } of moving) {
     const lift = easing((open - 0.32) / 0.68);
     m.position.set(x, y, z);
     m.visible = true;
-    if (kind === "base") {
-      m.position.z -= t * 48;
+    if (kind === "whole") {
+      m.visible = t === 0;
+    } else if (kind === "slice") {
+      m.visible = t > 0;
+      m.position.z += layer * travel - shift;
+    } else if (kind === "base") {
+      m.position.z -= t * 48 + shift;
     } else if (kind === "floor") {
-      m.position.z -= t * 24;
+      m.position.z -= t * 24 + shift;
     } else if (kind === "wall") {
-      // Bring the inner magnets clear of the divider and present them above
-      // its rim. Keep both rows and the selected Z spacing distinguishable.
-      m.position.y += (y < 22 ? -1 : 1) * 11 * t;
-      m.position.z += t * liftHeight;
+      m.position.z += (layer + 0.5) * travel - shift;
     } else if (t && (kind === "lid" || kind === "pin")) {
       if (kind === "lid") {
         m.visible = false;
       } else {
         m.position.y -= t * 59;
-        m.position.z += t * 13;
+        m.position.z += t * 13 - shift;
       }
     } else if (kind === "lid" || kind === "pin") {
       m.visible = open < 0.999;
@@ -306,7 +318,7 @@ function apply() {
       m.position.y +=
         (kind === "near" ? -1 : 1) *
         (t * 54 + easing(1 - loaded) * (high + 60));
-      m.position.z += (kind === "near" ? -1 : 1) * t * 48;
+      m.position.z += (kind === "near" ? -1 : 1) * (t * 48 + shift);
       m.visible = loaded > 0.001;
     }
   }
@@ -346,9 +358,16 @@ $("load").onclick = () => {
   if (targetLoad && !$("visible").checked) $("visible").click();
   run();
 };
-function remember(i, kind) {
+function remember(i, kind, layer = 0) {
   for (const m of objects.slice(i))
-    moving.push({ m, kind, x: m.position.x, y: m.position.y, z: m.position.z });
+    moving.push({
+      m,
+      kind,
+      layer,
+      x: m.position.x,
+      y: m.position.y,
+      z: m.position.z,
+    });
 }
 export function show(id, o, view, ids, page) {
   clear();
@@ -395,7 +414,7 @@ export function show(id, o, view, ids, page) {
   }
   if (box) {
     const { tray, lid, key, width, depth, base, lift, rows, keys } = pack(o);
-    liftHeight = depth + 4;
+    wallCount = rows.length;
     if (base) {
       add(base, o.casepaint, 0, 0, 0, 0, false, "casepaint");
       remember(objects.length - 1, "base");
@@ -414,8 +433,43 @@ export function show(id, o, view, ids, page) {
           }
     }
     add(tray, o.casepaint, 0, 0, 0, 0, false, "casepaint");
+    if (rows.length) {
+      remember(objects.length - 1, "whole");
+      wallSlices(tray, rows).forEach((part, i) => {
+        add(part, o.casepaint, 0, 0, 0, 0, false, "casepaint");
+        const section = objects.at(-1);
+        section.userData.transient = true;
+        if (rows[i]) {
+          // Highlight only the newly exposed top surface, leaving the bores open.
+          const top = part.f.filter((f) =>
+            f.every((id) => part.v[id][2] === rows[i].roof),
+          );
+          const geometry = new T.BufferGeometry();
+          geometry.setAttribute(
+            "position",
+            new T.Float32BufferAttribute(
+              top.flatMap((f) => f.flatMap((id) => part.v[id])),
+              3,
+            ),
+          );
+          const face = new T.Mesh(
+            geometry,
+            new T.MeshBasicMaterial({
+              color: 0xe9c588,
+              clippingPlanes: [plane],
+              polygonOffset: true,
+              polygonOffsetFactor: -1,
+              polygonOffsetUnits: -1,
+            }),
+          );
+          face.userData.cutFace = true;
+          section.add(face);
+        }
+        remember(objects.length - 1, "slice", i);
+      });
+    }
     if ($("wallDiscs").checked)
-      for (const { centers, bottom } of rows)
+      for (const [layer, { centers, bottom }] of rows.entries())
         for (const [x, y] of centers)
           for (const side of [0, 1]) {
             const r = +o.mag[0] / 2;
@@ -426,7 +480,7 @@ export function show(id, o, view, ids, page) {
               y,
               bottom + 0.5 + side,
             );
-            remember(objects.length - 1, "wall");
+            remember(objects.length - 1, "wall", layer);
           }
     if (o.cover) {
       add(lid, o.casepaint, 0, 44, depth, 0, true, "casepaint");
@@ -461,7 +515,7 @@ export function show(id, o, view, ids, page) {
     baseSpan = span;
     const t = +$("spread").value / 100;
     span += t * 38;
-    high += t * 136;
+    high = explodedHeight(t);
   } else if (plate) {
     const bed = new T.BoxGeometry(o.w, o.d, 1);
     add(bed, 0x405253, o.w / 2, o.d / 2, -0.55);
