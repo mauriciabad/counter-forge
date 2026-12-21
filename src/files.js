@@ -8,23 +8,38 @@ const escapeXML = (s) =>
     .replaceAll(">", "&gt;");
 export function stops(items, layer) {
   const grouped = new Map();
-  function add(roof, count, where) {
+  function add(roof, count, where, orientation = "") {
     const before = Math.round(roof / layer) + 1;
     const stop = grouped.get(before) || {
       before,
       z: +(before * layer).toFixed(4),
       count: 0,
       where,
+      orientation,
     };
     stop.count += count;
     grouped.set(before, stop);
   }
   for (const item of items)
     for (const [k, m] of item.parts) {
-      if (m.centers)
-        add(2.8, m.centers.length, k === "Body" ? "Counters" : "Base");
+      if (m.centers) {
+        const north = m.poles?.filter((p) => p === "N").length || 0;
+        const south = m.centers.length - north;
+        const hint = [
+          north ? north + " front N up" : "",
+          south ? south + " rear S up" : "",
+        ]
+          .filter(Boolean)
+          .join(", ");
+        add(
+          2.8,
+          m.centers.length,
+          k === "Body" ? "Counters" : "Base",
+          m.poles ? hint : "",
+        );
+      }
       for (const row of m.rows || [])
-        add(row.roof, row.centers.length, "Wall " + row.level);
+        add(row.roof, row.centers.length, "Wall " + row.level, "S up");
     }
   return [...grouped.values()].sort((a, b) => a.before - b.before);
 }
@@ -193,7 +208,9 @@ export function file(items, opt) {
             stop.where +
             " insert " +
             stop.count +
-            ' magnets below rim" gcode="PAUSE"/>',
+            " magnets below rim" +
+            (stop.orientation ? " - " + stop.orientation : "") +
+            '" gcode="PAUSE"/>',
         )
         .join("") +
       '<mode value="MultiExtruder"/></plate></custom_gcodes_per_layer>';

@@ -654,3 +654,74 @@ dialog p {
 #levels button:first-child {
   margin-right: 7px;
 }
+#patternBox {
+  border-block: 1px solid #49545a;
+  padding: 12px 0;
+  margin-top: 12px;
+}
+#presetsBase,
+.baseMap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+#presetsBase button {
+  flex: 1;
+  padding: 6px 2px;
+  font-size: 15px;
+}
+#footprint {
+  width: 190px;
+  max-width: 52%;
+  aspect-ratio: 200/122;
+  position: relative;
+  flex-shrink: 0;
+}
+#footprint svg {
+  display: block;
+  width: 100%;
+}
+#footprint button {
+  position: absolute;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px dashed #fff8;
+  transform: translate(-50%, -50%);
+  background: #10232b;
+  color: #b1bbbf;
+}
+#footprint button.on {
+  background: #b33434;
+  color: white;
+  border: 2px solid #ffcebd;
+}
+#footprint button:nth-of-type(n + 3).on {
+  background: #245ead;
+  border-color: #badcff;
+}
+#footprint button:nth-of-type(1) {
+  left: 28%;
+  top: 26%;
+}
+#footprint button:nth-of-type(2) {
+  left: 72%;
+  top: 26%;
+}
+#footprint button:nth-of-type(3) {
+  left: 22%;
+  top: 72%;
+}
+#footprint button:nth-of-type(4) {
+  left: 78%;
+  top: 72%;
+}
+#footprint button:hover {
+  outline: 2px solid var(--g);
+}
+#baseinfo {
+  color: var(--g);
+  margin-bottom: 8px;
+}

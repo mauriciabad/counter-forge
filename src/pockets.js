@@ -19,6 +19,12 @@ export function distances(o) {
     gap: 2 * wall + Number(o.mag[1]) / 10,
   };
 }
+// Bits 0 and 1 are front left/right, bits 2 and 3 rear left/right,
+// as seen with the chevron pointing up. Rotate the pattern with each row.
+export function baseSelection(o) {
+  const mask = Number(o.basePattern ?? 3);
+  return [1, 2, 4, 8].filter((bit) => mask & bit);
+}
 function locations(o, tray) {
   const { offset } = distances(o),
     centers = [];
@@ -30,7 +36,11 @@ function locations(o, tray) {
       const y =
         rise / 2 + (direction === 1 ? pitch : 0) - direction * offset * cos;
       if (!tray) centers.push([x, y]);
-      else if (direction === 1)
+      else if (
+        baseSelection(o).includes(
+          (side < 0 ? 1 : 2) * (direction === 1 ? 1 : 4),
+        )
+      )
         for (let i = 0; i < o.n; i++) {
           const cx = 24.7 + i * 31.4;
           centers.push(
@@ -43,7 +53,12 @@ function locations(o, tray) {
 }
 export function pockets(o, tray = false) {
   const { radius, wall } = distances(o);
-  const key = [o.mag, wall, tray ? o.n : 0].join(":");
+  const key = [
+    o.mag,
+    wall,
+    tray ? o.n : 0,
+    tray ? (o.basePattern ?? 3) : 0,
+  ].join(":");
   if (cache.has(key)) return cache.get(key);
   const blank = tray ? bases[o.n] : solids.blank;
   const centers = locations(o, tray);
@@ -87,6 +102,14 @@ export function pockets(o, tray = false) {
   for (let i = 0; i < triangles.length; i += 3)
     f.push([rim[triangles[i]], rim[triangles[i + 1]], rim[triangles[i + 2]]]);
   const m = { v, f, centers };
+  if (tray) {
+    // Consecutive groups of two rows per selected pocket, in token order.
+    const mask = Number(o.basePattern ?? 3);
+    m.poles = [4, 1, 8, 2]
+      .filter((bit) => mask & bit)
+      .flatMap((bit) => Array(2 * o.n).fill(bit <= 2 ? "N" : "S"));
+  }
+  if (cache.size >= 64) cache.delete(cache.keys().next().value);
   cache.set(key, m);
   return m;
 }

@@ -1,4 +1,4 @@
-import { distances } from "./pockets.js";
+import { baseSelection, distances } from "./pockets.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/alegreya-sans/latin-500.css";
 import "@fontsource/alegreya-sans/latin-700.css";
@@ -102,6 +102,7 @@ const fields = [
   "cols",
   "height",
   "alignment",
+  "basePattern",
   "shell",
   "mag",
   "tol",
@@ -341,6 +342,28 @@ function draw() {
   floorButton.setAttribute("aria-pressed", o.align);
   floorButton.classList.toggle("on", o.align);
   $("levels").replaceChildren(floorButton);
+  $("patternBox").hidden = !o.align;
+  const chosen = baseSelection(o);
+  for (const b of document.querySelectorAll("[data-bit],[data-mask]")) {
+    const on = b.dataset.bit
+      ? chosen.includes(+b.dataset.bit)
+      : b.dataset.mask === o.basePattern;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  }
+  const front = chosen.filter((k) => k < 4).length * 2 * o.n;
+  $("baseinfo").textContent =
+    chosen.length +
+    " × " +
+    o.n * 2 +
+    " stacks = " +
+    base +
+    " base magnets · " +
+    front +
+    " N up + " +
+    (base - front) +
+    " S up";
+  $("inspectBase3").hidden = !o.align;
   for (let k = 1; k <= o.h; k++) {
     const b = button(String(k), () =>
       pickLevels(
@@ -556,11 +579,7 @@ function draw() {
       " · " +
       s.count +
       " discs" +
-      (s.where.startsWith("Wall")
-        ? " S up"
-        : s.where === "Base"
-          ? " N up"
-          : "") +
+      (s.orientation ? " · " + s.orientation : "") +
       " · before layer " +
       s.before +
       " (Z " +
@@ -644,6 +663,8 @@ $("read").onchange = async (e) => {
     )
       throw Error();
     a.settings.wall ??= "0.9";
+    a.settings.basePattern ??= "3";
+    if (!/^(?:[1-9]|1[0-5])$/.test(a.settings.basePattern)) throw Error();
     a.settings.alignment ??= "off";
     if (!["off", "on"].includes(a.settings.alignment)) throw Error();
     a.settings.shell ??= "travel";
@@ -762,6 +783,29 @@ $("assemble").onclick = () => {
   $("axis").value = "off";
   viewer?.assemble();
 };
+function inspectBase() {
+  $("spread").value = 0;
+  $("baseDiscs").checked = true;
+  switchTo("case");
+  $("axis").value = "z";
+  viewer?.inspectLevel({ bottom: 0.6 });
+}
+$("inspectFloor").onclick = $("inspectBase3").onclick = inspectBase;
+for (const b of document.querySelectorAll("[data-bit],[data-mask]"))
+  b.onclick = () => {
+    const next = b.dataset.bit
+      ? +$("basePattern").value ^ +b.dataset.bit
+      : +b.dataset.mask;
+    if (!next) {
+      $("alignment").value = "off";
+      $("basePattern").value = "3";
+      $("axis").value = "off";
+      switchTo("case");
+      return;
+    }
+    $("basePattern").value = String(next);
+    inspectBase();
+  };
 $("cutWall").onclick = () => {
   $("spread").value = 0;
   $("wallDiscs").checked = true;

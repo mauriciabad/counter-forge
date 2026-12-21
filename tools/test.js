@@ -207,3 +207,47 @@ assert.deepEqual(magnetCount(o, 20), {
   base: 16,
   divider: 16,
 });
+for (const mag of ["32", "34", "42", "44"])
+  for (const wall of [0.4, 0.45, 0.6, 0.9])
+    for (let n = 1; n <= 7; n++)
+      for (let mask = 1; mask <= 15; mask++) {
+        const cfg = { ...o, n, wall, mag, basePattern: String(mask) };
+        const b = pockets(cfg, true);
+        const expected = pockets(cfg).centers.filter(
+          (_, i) => mask & [4, 1, 8, 2][i],
+        );
+        assert.equal(b.centers.length, expected.length * n * 2);
+        assert.equal(b.centers.length, magnetCount(cfg, 20).base);
+        assert.equal(
+          b.poles.filter((p) => p === "N").length,
+          n * 2 * ((mask & 1) + ((mask >> 1) & 1)),
+        );
+        for (const [x, y] of expected)
+          for (let i = 0; i < n; i++)
+            for (const turn of [-1, 1]) {
+              const u = 24.7 + i * 31.4 + turn * (x - 14.92),
+                v = turn === 1 ? y + 0.4 : 43.6 - y;
+              assert(
+                b.centers.some(([a, c]) => Math.hypot(a - u, c - v) < 1e-6),
+              );
+            }
+        manifold(b);
+      }
+const all = { ...o, basePattern: "15" };
+const sheet = layout(all, [], "case")[0];
+assert.deepEqual(magnetCount(all, 20), {
+  total: 128,
+  counters: 80,
+  base: 32,
+  divider: 16,
+});
+assert.deepEqual(
+  stops(sheet, 0.2).map((s) => [s.before, s.count, s.orientation]),
+  [
+    [15, 32, "16 front N up, 16 rear S up"],
+    [95, 16, "S up"],
+  ],
+);
+console.log(
+  "Verified all 15 base selections across both rows, sizes, allowances, widths and walls.",
+);

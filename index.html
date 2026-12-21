@@ -96,6 +96,7 @@
             /></label>
           </div>
           <input type="hidden" id="alignment" value="on" />
+          <input type="hidden" id="basePattern" value="3" />
           <div class="wallPicker">
             <div class="row">
               <strong>Case magnets</strong
@@ -103,11 +104,52 @@
               ><button id="every" class="link">All</button>
             </div>
             <p>
-              Select the base and any wall levels. Each position adds two discs
-              per stack. Base discs face north up. Wall discs face south up,
-              starting at level 1 beside the bottom counter.
+              Choose the base and any wall levels. Each numbered level adds two
+              south-up discs per stack. Level 1 is beside the bottom counter.
             </p>
             <div id="levels"></div>
+            <div id="patternBox">
+              <strong>Base holes per stack</strong>
+              <div id="presetsBase">
+                <button data-mask="3">Front pair</button
+                ><button data-mask="12">Rear pair</button
+                ><button data-mask="15">All four</button>
+              </div>
+              <div class="baseMap">
+                <div
+                  id="footprint"
+                  role="group"
+                  aria-label="Base holes viewed with tip facing the divider"
+                >
+                  <svg viewBox="0 0 200 122" aria-hidden="true">
+                    <path
+                      d="M4 39L100 4 196 39V118L100 83 4 118Z"
+                      stroke-linejoin="round"
+                      fill="#243941"
+                      stroke="#ba9963"
+                      stroke-width="3"
+                    />
+                  </svg>
+                  <button data-bit="1" aria-label="Front left, north up">
+                    N</button
+                  ><button data-bit="2" aria-label="Front right, north up">
+                    N
+                  </button>
+                  <button data-bit="4" aria-label="Rear left, south up">
+                    S</button
+                  ><button data-bit="8" aria-label="Rear right, south up">
+                    S
+                  </button>
+                </div>
+                <p>
+                  Tap individual holes to customize both rows.
+                  <b>Front</b> faces the divider, north up. <b>Rear</b> faces
+                  the open side, south up.
+                </p>
+              </div>
+              <p id="baseinfo"></p>
+              <button id="inspectFloor">Inspect base</button>
+            </div>
             <p id="levelinfo"></p>
           </div>
           <p id="caseinfo"></p>
@@ -292,6 +334,7 @@
             <label class="inline" id="baseview"
               ><input id="baseDiscs" type="checkbox" checked /> Base
               discs</label
+            ><button id="inspectBase3">Inspect base</button
             ><button id="open">Close lid</button
             ><button id="load">Unload tokens</button
             ><label class="inline"
@@ -389,9 +432,10 @@
       <p>
         Wait for the head to park. With the point up, insert both leading discs
         north up, and the two near the rear notch south up. Use the same
-        orientation on every counter. For the optional magnetic tray, both discs
-        in every position go north up, on both sides of the divider. Use a
-        horizontal section near Z 2 mm to inspect the alignment.
+        orientation on every counter. In both tray rows the selected front
+        pockets nearest the divider take north-up discs. The selected rear
+        pockets nearest the open edges take south-up discs. Use a horizontal
+        section near Z 2 mm to inspect the alignment.
       </p>
       <p>
         Check each magnet sits below the rim and stays down. Do not resume if
@@ -410,11 +454,12 @@
       <p>
         Each selected height adds two horizontal pockets per stack in the
         divider. Put both discs south up on both sides, opposite the counter’s
-        north-up leading pair. Keep floor magnets north up. Reverse every
-        polarity together if you use the opposite convention. The first level is
-        at the bottom. Each selected level needs a separate pause. Use the
-        schedule on the selected plate and verify every cavity and pause in
-        Preview. Avoid splitting the tray into shells or filling internal voids.
+        north-up leading pair. Match the base poles to the top faces of the
+        counters above them. Reverse every polarity together if you use the
+        opposite convention. The first level is at the bottom. Each selected
+        level needs a separate pause. Use the schedule on the selected plate and
+        verify every cavity and pause in Preview. Avoid splitting the tray into
+        shells or filling internal voids.
       </p>
       <h3>What holds the keys?</h3>
       <p>

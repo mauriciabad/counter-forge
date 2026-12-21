@@ -1,6 +1,12 @@
 import openTrays from "./open.json" with { type: "json" };
 import plainLids from "./plain-lids.json" with { type: "json" };
-import { pockets, dividerRows, hollowDivider, distances } from "./pockets.js";
+import {
+  baseSelection,
+  pockets,
+  dividerRows,
+  hollowDivider,
+  distances,
+} from "./pockets.js";
 import solids from "./solids.json" with { type: "json" };
 import font from "./font.json" with { type: "json" };
 import a from "./cases1.json" with { type: "json" };
@@ -159,7 +165,7 @@ export function selectedLevels(o) {
 }
 export function magnetCount(o, count) {
   const counters = o.mag ? count * 4 : 0;
-  const base = o.mag && o.align ? o.n * 4 : 0;
+  const base = o.mag && o.align ? o.n * 2 * baseSelection(o).length : 0;
   const divider = selectedLevels(o).length * o.n * 4;
   return { counters, base, divider, total: counters + base + divider };
 }

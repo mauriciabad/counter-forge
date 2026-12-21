@@ -400,12 +400,12 @@ export function show(id, o, view, ids, page) {
       add(base, o.casepaint, 0, 0, 0, 0, false, "casepaint");
       remember(objects.length - 1, "base");
       if ($("baseDiscs").checked)
-        for (const [x, y] of base.centers)
+        for (const [i, [x, y]] of base.centers.entries())
           for (const side of [0, 1]) {
             const r = +o.mag[0] / 2;
             add(
               new T.CylinderGeometry(r, r, 1, 40).rotateX(Math.PI / 2),
-              side ? 0xed5848 : 0x3588ff,
+              Boolean(side) === (base.poles[i] === "N") ? 0xed5848 : 0x3588ff,
               x,
               y,
               1.1 + side,
