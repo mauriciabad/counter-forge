@@ -1,7 +1,7 @@
 {
   "name": "counter-forge",
   "version": "2.0.0",
-  "description": "",
+  "description": "Design and export customizable magnetic MTG counters, potion stands and travel cases for 3D printing.",
   "scripts": {
     "test": "node tools/test.js && node tools/slices.js",
     "build": "vite build --base=./ --outDir docs",
@@ -20,5 +20,10 @@
     "prettier": "^3.10.3",
     "vite": "^8.4.5"
   },
-  "license": "CC0-1.0"
+  "license": "CC0-1.0",
+  "homepage": "https://mauriciabad.github.io/counter-forge/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mauriciabad/counter-forge.git"
+  }
 }
