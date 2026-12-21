@@ -67,6 +67,7 @@
             /><button>+ Add</button>
           </form>
           <p id="error" role="status"></p>
+          <p id="need" aria-live="polite"></p>
           <div id="items"></div>
           <p>
             Count each +1/+1 separately. A +2/+2 counter is a different kind.
@@ -76,6 +77,12 @@
         </section>
         <section id="fitcase">
           <h2>Travel case</h2>
+          <label
+            >Case style<select id="shell">
+              <option value="travel">Travel · lid and locking keys</option>
+              <option value="open">Table tray · no lid or key slots</option>
+            </select></label
+          >
           <div class="fields">
             <label>Columns per side<select id="cols"></select></label
             ><label>Tokens per stack<select id="height"></select></label>
@@ -87,6 +94,12 @@
               >Keys <input type="color" id="keypaint" value="#355b85"
             /></label>
           </div>
+          <label
+            >Base alignment<select id="alignment">
+              <option value="off">Off · plain floor</option>
+              <option value="on">On · two discs per stack</option>
+            </select></label
+          >
           <p id="caseinfo"></p>
           <button id="inspect">Inspect case in 3D</button>
         </section>
@@ -103,7 +116,7 @@
             <label
               >Axial discs<select id="mag">
                 <option value="3">Ø3 × 2 mm</option>
-                <option value="4">Ø4 × 2 mm</option>
+                <option value="4" selected>Ø4 × 2 mm</option>
                 <option value="">No magnets</option>
               </select></label
             ><label
@@ -235,7 +248,10 @@
             />
           </div>
           <div class="tools" id="boxtools">
-            <button id="open">Close lid</button
+            <label class="inline" id="baseview"
+              ><input id="baseDiscs" type="checkbox" checked /> Base
+              discs</label
+            ><button id="open">Close lid</button
             ><button id="load">Unload tokens</button
             ><label class="inline"
               ><input type="checkbox" id="visible" checked /> Show tokens</label
@@ -291,20 +307,33 @@
         strokes and bridges in the sliced preview. The four-color option changes
         filaments within the last four layers.
       </p>
-      <h3>Insert magnets after printing</h3>
+      <h3>Pause to insert magnets</h3>
       <p>
-        The underside has four stepped sockets. Print each token face up with
-        four little caps beside it. Remove any bridge strands. With the point up
-        and lettering facing you, both leading magnets have north up and both
-        rear magnets have south up. Turn the piece over left to right to insert
-        the discs. The colors in the exploded view show the two poles.
+        Print point-up on the plate, lettering on top. At 0.20 mm layers pause
+        after layer 14 (2.80 mm), before layer 15 seals the pockets. Open the Hi
+        3MF as a project. Always verify the pause in preview. Add it yourself if
+        missing, especially with other slicers, STL or OBJ. With different layer
+        heights use the first layer bridging the pockets as your reference.
       </p>
       <p>
-        Keep the orientation identical across the set. Dry-fit two pieces and
-        test the chain and stack on a table. Bond each disc and its flush cap
-        with compatible epoxy. Let it cure fully. Do not use any piece with a
-        loose cap. Small magnets are dangerous if swallowed. Keep away from
-        children and pets.
+        Wait for the head to park. With the point up, insert both leading discs
+        north up, and the two near the rear notch south up. Use the same
+        orientation on every counter. For the optional magnetic tray, both discs
+        in every position go north up, on both sides of the divider. Use a
+        horizontal section near Z 2 mm to inspect the alignment.
+      </p>
+      <p>
+        Check each magnet sits below the rim and stays down. Do not resume if
+        one sticks out or moves. Keep loose magnets away from children and pets.
+        Discard cracked counters. Start with two counters and test side pull and
+        stacking before printing a set.
+      </p>
+      <h3>Choose your tray</h3>
+      <p>
+        Table tray removes the lid and key slots. Turn off base alignment too
+        for a solid, hole-free base. Travel adds the lid and two printed keys.
+        Either version can use two alignment magnets per stack, including empty
+        stacks.
       </p>
       <h3>Secure the travel case</h3>
       <p>

@@ -6,6 +6,14 @@ const escapeXML = (s) =>
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+export function insertion(items, layer) {
+  const count = items
+    .flatMap((item) => item.parts)
+    .reduce((sum, [, m]) => sum + (m.centers?.length || 0), 0);
+  if (!count) return null;
+  const before = Math.round(2.8 / layer) + 1;
+  return { count, before, z: +(before * layer).toFixed(4) };
+}
 export function file(items, opt) {
   const colors = opt.colors;
   const hi = opt.printer === "Creality Hi" && opt.nozzle === 0.4;
@@ -155,6 +163,14 @@ export function file(items, opt) {
       meta("FileVersion", "1.0") +
       meta("Designer", "Counter Forge") +
       "</config>";
+  const stop = insertion(items, opt.layer);
+  if (hi && stop)
+    files["Metadata/custom_gcode_per_layer.xml"] =
+      '<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="' +
+      stop.z.toFixed(3) +
+      '" type="1" extruder="1" color="" extra="Insert ' +
+      stop.count +
+      ' magnets below the rim" gcode="PAUSE"/><mode value="MultiExtruder"/></plate></custom_gcodes_per_layer>';
   return zipSync(
     Object.fromEntries(
       Object.entries(files).map(([k, v]) => [

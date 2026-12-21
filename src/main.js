@@ -11,9 +11,10 @@ import {
   pack,
   token,
   thickness,
+  magnetCount,
   unsupported,
 } from "./design.js";
-import { file, stl, obj } from "./files.js";
+import { file, stl, obj, insertion } from "./files.js";
 const $ = (id) => document.getElementById(id);
 const option = (text, val = text) => new Option(text, val);
 const button = (name, fn) => {
@@ -85,6 +86,8 @@ printer();
 const fields = [
   "cols",
   "height",
+  "alignment",
+  "shell",
   "mag",
   "tol",
   "printer",
@@ -107,6 +110,8 @@ function config() {
   const o = {
     ...q,
     n: +q.cols,
+    cover: q.shell === "travel",
+    align: q.alignment === "on" && !!q.mag,
     h: +q.height,
     mag: q.mag ? q.mag + q.tol : "",
     four,
@@ -231,6 +236,19 @@ function draw() {
     capacity = o.h * o.n * 2,
     remaining = capacity - count;
   const { width, depth } = pack(o);
+  const dimensions =
+    pretty(width + (o.cover ? 4.7 : 0)) +
+    " × " +
+    (o.cover ? "48.7" : "44") +
+    " × " +
+    pretty(depth) +
+    " mm";
+  $("open").hidden = !o.cover;
+  $("keypaint").parentElement.hidden = !o.cover;
+  $("key").disabled = !o.cover;
+  $("subject").options[1].textContent = o.cover
+    ? "Case, lid & keys"
+    : "Table tray";
   $("count").textContent = count + " counters";
   $("space").textContent =
     count +
@@ -252,18 +270,31 @@ function draw() {
     " = " +
     capacity +
     " counters. " +
-    pretty(width + 4.7) +
-    " × 48.7 × " +
-    pretty(depth) +
-    " mm closed, excluding keys.";
-  $("tol").disabled = !o.mag;
-  $("shopping").textContent =
-    o.mag && count
-      ? count * 4 +
-        " discs · " +
-        Math.ceil((count * 4) / 20) +
-        " packs of 20 minimum. Allow spares for fit tests."
-      : "";
+    dimensions +
+    (o.cover ? " closed, excluding keys." : " · no lid or key slots.");
+  $("tol").disabled = $("alignment").disabled = !o.mag;
+  const { counters, base, total } = magnetCount(o, count);
+  const bill = total
+    ? total +
+      " magnets · Ø" +
+      o.mag[0] +
+      " × 2 mm · " +
+      counters +
+      " in counters + " +
+      base +
+      " in one case"
+    : "0 magnets";
+  $("need").textContent = bill;
+  $("caseinfo").textContent += o.align
+    ? " " + base + " alignment magnets, north up."
+    : " No case magnets.";
+  $("baseview").hidden = !o.align;
+  $("shopping").textContent = total
+    ? bill +
+      ". Minimum packs of 20 / 50 / 100 discs — " +
+      [20, 50, 100].map((n) => Math.ceil(total / n)).join(" / ") +
+      ". Allow spares for fit tests."
+    : "Solid bodies. Base alignment requires magnetic tokens.";
   for (const k of ["p1", "p2"]) $(k).parentNode.hidden = !o.four;
   for (const [k, row] of rows) {
     row.classList.toggle("current", k === current);
@@ -287,7 +318,7 @@ function draw() {
     format = $("format").value;
   const box = view === "case";
   o.inks = isBox
-    ? o.casepaint === o.keypaint
+    ? !o.cover || o.casepaint === o.keypaint
       ? [o.casepaint]
       : [o.casepaint, o.keypaint]
     : o.colors;
@@ -297,12 +328,14 @@ function draw() {
   $("boxtools").hidden = !box;
   $("magtools").hidden = view !== "token" || !o.mag;
   $("heading").textContent = box
-    ? "Travel case"
+    ? o.cover
+      ? "Travel case"
+      : "Table tray"
     : plate
       ? "Print plate"
       : current;
   $("size").textContent = box
-    ? pretty(width + 4.7) + " × 48.7 × " + pretty(depth) + " mm"
+    ? dimensions
     : plate
       ? o.w + " × " + o.d + " mm"
       : "29.84 × 17.59 × " + pretty(thickness(o)) + " mm";
@@ -312,14 +345,16 @@ function draw() {
       count +
       " counters fit · " +
       2 * o.n +
-      " stacks · printed sliding keys"
+      (o.cover ? " stacks · printed sliding keys" : " stacks · open tray")
     : plate
       ? "Exact model positions · reserve room for any purge tower in your slicer."
       : view === "token"
         ? "Drag to orbit · scroll to zoom · red N, blue S"
         : "Three copies of the selected counter";
   $("total").textContent = isBox
-    ? "4 printed parts"
+    ? o.cover
+      ? "4 printed parts"
+      : "1 printed tray"
     : wanted.length + " counters";
   [...$("tabs").children].forEach((el, i) =>
     el.classList.toggle("on", views[i] === view),
@@ -351,21 +386,34 @@ function draw() {
       : o.layer > o.nozzle * 0.8
         ? "Check layer height against nozzle size."
         : "";
-  $("details").textContent = isBox
-    ? "Tray, inverted lid and two flat keys. No hardware needed."
-    : (o.mag
-        ? "Four flush caps per counter. Install magnets after printing. "
-        : "Solid body. ") +
-      (o.four
+  const stop = pages[ix] && insertion(pages[ix], o.layer);
+  const encoded =
+    o.printer === "Creality Hi" && o.nozzle === 0.4 && format === "3MF";
+  const message = stop
+    ? "This plate needs " +
+      stop.count +
+      " magnets. " +
+      (encoded ? "Hi pause encoded. Verify" : "Set a manual pause") +
+      " before the first roof layer (approximately layer " +
+      stop.before +
+      ", Z " +
+      stop.z.toFixed(2) +
+      " mm). "
+    : "No magnet pause on this plate. ";
+  $("details").textContent =
+    message +
+    (isBox
+      ? (o.align ? "Two north-up discs per stack. " : "") +
+        (o.cover ? "Slide keys lock the lid." : "Open tray without key slots.")
+      : o.four
         ? "Four colors on one plate."
-        : "One color change after 3.40 mm.") +
-      " No pause.";
+        : "Change to the detail color after 3.40 mm.");
   viewer?.show(current, o, view, ids, pages[ix]);
 }
 function asset(page, kind, opt, format) {
   const colors =
     kind === "case"
-      ? opt.casepaint === opt.keypaint
+      ? !opt.cover || opt.casepaint === opt.keypaint
         ? [opt.casepaint]
         : [opt.casepaint, opt.keypaint]
       : opt.colors;
@@ -426,6 +474,8 @@ $("read").onchange = async (e) => {
     const f = input.files[0];
     if (!f || f.size > 300000) throw Error();
     const a = JSON.parse(await f.text());
+    a.settings.alignment ??= "off";
+    a.settings.shell ??= "travel";
     const valid = (k) =>
       typeof k === "string" &&
       k.trim() &&
@@ -497,7 +547,14 @@ for (const k of fields) {
     draw();
   };
 }
-for (const id of ["format", "plate", "subject", "visible", "discs"])
+for (const id of [
+  "format",
+  "plate",
+  "subject",
+  "visible",
+  "baseDiscs",
+  "discs",
+])
   $(id).onchange = () => {
     if (id === "subject" && view !== "plate")
       view = $("subject").value === "case" ? "case" : "token";

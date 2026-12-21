@@ -52,24 +52,27 @@ W,S,H=29.84,5.43,12.7
 outline=Polygon([(0,0),(W/2,S),(W,0),(W,H),(W/2,H+S),(0,H)])
 shape=round2(outline.buffer(.85,quad_segs=5).buffer(-.85,quad_segs=5),1.1)
 body=eased(shape,0,3.4,.28)
-assets={'plain':tidy(body)}
+# Split at the insertion plane. The roof and the open pockets share one filament.
+tray=loft(shape,[(0,.28),(.28,0),(2.8,0)])
+roof=loft(shape,[(2.8,0),(3.12,0),(3.2992,.0644),(3.4,.28)])
+assets={'plain':tidy(body),'roof':tidy(roof)}
 for size in [3,4]:
  for allowance in [.2,.4]:
   rad=(size+allowance)/2
-  off=rad+1.25
+  off=rad+.9
   centers=[];cuts=[]
   for side in [-1,1]:
    for upper in [False,True]:
     x=W/2+side*(W/4+(-1 if upper else 1)*off*np.sin(np.pi/9))
     y=S/2+(H-off*np.cos(np.pi/9) if upper else off*np.cos(np.pi/9))
     centers.append([x,y])
-    assert disc(x,y,rad+.45).distance(shape.exterior)>.79
-    cuts.append(straight(disc(x,y,rad),-.1,2.8))
-    cuts.append(straight(disc(x,y,rad+.45),-.2,.6))
+    assert disc(x,y,rad).distance(shape.exterior)>.89
+    cuts.append(straight(disc(x,y,rad),.6,3))
+
   key=str(size)+str(int(allowance*10))
-  assets[key]=tidy(tm.boolean.difference([body,*cuts]))
+  assets[key]=tidy(tm.boolean.difference([tray,*cuts]))
   assets[key]['centers']=centers
-  assets['cap'+key]=tidy(eased(disc(0,0,rad+.30),0,.6,.11))
+
 # Frame made independently of the text; split for optional power / toughness colors.
 def border(p):
  return loft(p,[(3.4,0),(4.03,0),(4.14,.045),(4.2,.15)])
@@ -93,6 +96,18 @@ def case(n,h):
  a=zig(0)
  foot=Polygon([(0,0)]+a+[(W,0),(W,H)]+mirror(a)+[(0,H)]).simplify(.001)
  foot=round2(foot.buffer(.9).buffer(-.9),1.45)
+ if h==2:
+  # Lower magnetic base. Two discs sit under the leading pair of each chevron.
+  lower=loft(foot,[(0,.28),(.28,0),(2.8,0)])
+  for code in ['32','34','42','44']:
+   r=(int(code[0])+int(code[1])/10)/2
+   xy=[(cx+side*(a-14.92),.4+b if side==1 else 43.6-b)
+       for cx in xs for side in [1,-1] for a,b in assets[code]['centers'][1::2]]
+   assert all(disc(x,y,r).distance(foot.boundary)>.85 for x,y in xy)
+   pockets=[straight(disc(x,y,r),.6,3) for x,y in xy]
+   m=tidy(tm.boolean.difference([lower,*pockets]))
+   m['centers']=xy
+   bases[str(n)+code]=m
  base=eased(foot,0,2.4,.28)
  b=zig(13.9)
  divider=Polygon([(6,13.9)]+b+[(W-6,13.9),(W-6,H-13.9)]+mirror(b)+[(6,H-13.9)]).simplify(.001)
@@ -112,6 +127,7 @@ def case(n,h):
    wall=wall.difference(cut)
   main.append(wall)
  base=tm.boolean.union(main)
+ if h==6:open_trays[str(n)]=tidy(base.copy())
  # Lid is printed on its roof. Stops live on the removable cover only.
  depth=top+2.4
  outer=round2(box(-2.35,-2.35,W+2.35,H+2.35),2.65)
@@ -132,6 +148,10 @@ def case(n,h):
    else:lid=lid.difference(cut)
  return {'tray':tidy(base),'lid':tidy(lid)}
 if __name__=='__main__':
+ bases={}
+ open_trays={}
  for n in range(1,8):
   print(n,flush=True)
   write('cases%d.json'%n,{h:case(n,h) for h in range(2,11)})
+ write('bases.json',bases)
+ write('open.json',open_trays)

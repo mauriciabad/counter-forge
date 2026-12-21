@@ -1,6 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { token, pack, cap, thickness } from "./design.js";
+import { token, pack, thickness } from "./design.js";
 const $ = (id) => document.getElementById(id);
 const canvas = $("three"),
   renderer = new T.WebGLRenderer({
@@ -265,8 +265,15 @@ export function show(id, o, view, ids, page) {
   function piece(key, x, y, z, turn = 0) {
     const gap = view === "token" ? +$("explode").value : 0;
     for (const [k, m, c] of token(key, o)) {
-      add(m, o.colors[c], x, y, z + (c ? gap * 0.55 : 0), turn);
-      if (!c && o.mag && !box && view === "token") {
+      add(
+        m,
+        o.colors[c],
+        x,
+        y,
+        z + (c ? gap * 1.1 : k === "Seal" ? gap * 0.92 : 0),
+        turn,
+      );
+      if (m.centers && o.mag && !box && view === "token") {
         for (const [i, [a, b]] of m.centers.entries()) {
           if ($("discs").checked)
             for (let side = 0; side < 2; side++) {
@@ -281,22 +288,40 @@ export function show(id, o, view, ids, page) {
                 (i + side) % 2 === 0 ? 0xed5848 : 0x3588ff,
                 x + a,
                 y + b,
-                z + 1.1 + side - gap * 0.5,
+                z + 1.1 + side + gap * 0.5,
               );
             }
-          add(cap(o), o.colors[0], x + a, y + b, z - gap);
         }
       }
     }
   }
   if (box) {
-    const { tray, lid, key, width, depth } = pack(o);
+    const { tray, lid, key, width, depth, base, lift } = pack(o);
+    if (base) {
+      add(base, o.casepaint);
+      if ($("baseDiscs").checked)
+        for (const [x, y] of base.centers)
+          for (const side of [0, 1]) {
+            const r = +o.mag[0] / 2;
+            add(
+              new T.CylinderGeometry(r, r, 1, 40).rotateX(Math.PI / 2),
+              side ? 0xed5848 : 0x3588ff,
+              x,
+              y,
+              1.1 + side,
+            );
+          }
+    }
     add(tray, o.casepaint);
-    add(lid, o.casepaint, 0, 44, depth, 0, true);
-    remember(objects.length - 1, "lid");
-    for (const x of [4.5, width - 4.5]) {
-      add(key, o.keypaint, x, -6, 3.6);
-      remember(objects.length - 1, "pin");
+    if (o.cover) {
+      add(lid, o.casepaint, 0, 44, depth, 0, true);
+      remember(objects.length - 1, "lid");
+      for (const x of [4.5, width - 4.5]) {
+        add(key, o.keypaint, x, -6, 3.6 + lift);
+        remember(objects.length - 1, "pin");
+      }
+    } else {
+      open = targetOpen = 1;
     }
     if ($("visible").checked) {
       ids.slice(0, o.n * 2 * o.h).forEach((label, i) => {
@@ -308,7 +333,7 @@ export function show(id, o, view, ids, page) {
           label,
           x + (far ? 14.92 : -14.92),
           far ? 43.6 : 0.4,
-          2.4 + h * Math.floor(i / (o.n * 2)),
+          2.4 + lift + h * Math.floor(i / (o.n * 2)),
           far ? Math.PI : 0,
         );
         remember(n, far ? "far" : "near");

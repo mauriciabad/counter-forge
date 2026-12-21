@@ -1,3 +1,5 @@
+import openTrays from "./open.json" with { type: "json" };
+import bases from "./bases.json" with { type: "json" };
 import solids from "./solids.json" with { type: "json" };
 import font from "./font.json" with { type: "json" };
 import a from "./cases1.json" with { type: "json" };
@@ -120,6 +122,7 @@ export function token(l, o) {
   const split = /^[+\-−]?\d+\/[+\-−]?\d+$/.test(l),
     ink = o.four ? 3 : 1;
   const layers = [["Body", solids[o.mag || "plain"], 0]];
+  if (o.mag) layers.push(["Seal", solids.roof, 0]);
   if (split)
     layers.push(
       ["Power", solids.left, 1],
@@ -146,6 +149,11 @@ export function token(l, o) {
     ];
   });
 }
+export function magnetCount(o, count) {
+  const counters = o.mag ? count * 4 : 0;
+  const base = o.mag && o.align ? o.n * 4 : 0;
+  return { counters, base, total: counters + base };
+}
 export function pack(o) {
   const width = 18 + 31.4 * o.n,
     depth = 4.8 + o.h * 4.2 + 1;
@@ -153,10 +161,33 @@ export function pack(o) {
   const change = (thickness(o) - 4.2) * o.h + o.headroom - 1;
   const stretch = (z, limit) =>
     z <= 8 ? z : z + change * Math.min(1, (z - 8) / (limit - 8));
+  const base = o.mag && o.align ? bases[o.n + o.mag] : null;
+  const lift = base ? 1 : 0;
+  const bare = o.cover === false;
+  const trayHeight = depth + change - 2.4;
+  // The slot-free tray has no holes to preserve. Only stretch the straight slope.
+  const scaleTray = (z) =>
+    bare
+      ? z <= 8
+        ? z
+        : z + (trayHeight - 28.6) * Math.min(1, (z - 8) / 20.1)
+      : stretch(z, depth - 2.9);
   return {
     width,
-    depth: depth + change,
-    tray: morph(tray, change, ([x, y, z]) => [x, y, stretch(z, depth - 2.9)]),
+    base,
+    lift,
+    depth: trayHeight + lift + (bare ? 0 : 2.4),
+    // Preserve key alignment. On the magnetic tray the first 1.8 mm
+    // of the old floor is replaced by the 2.8 mm pocket carrier.
+    tray: morph(
+      bare ? openTrays[o.n] : tray,
+      trayHeight + "-" + lift,
+      ([x, y, z]) => [
+        x,
+        y,
+        base && z < 2.12 ? 2.8 + (z * 0.32) / 2.12 : lift + scaleTray(z),
+      ],
+    ),
     lid: morph(lid, change, ([x, y, z]) => [
       x,
       y,
@@ -165,7 +196,7 @@ export function pack(o) {
     key: morph(solids.key, o.key, ([x, y, z]) => [(x * o.key) / 100, y, z]),
   };
 }
-export const cap = (o) => solids["cap" + o.mag];
+
 export function layout(o, ids, kind) {
   const pages = [];
   const w = o.w - 2 * o.margin,
@@ -174,12 +205,42 @@ export function layout(o, ids, kind) {
     page.push({ label, parts, x, y });
   }
   if (kind === "case") {
-    const { width, depth, tray, lid, key } = pack(o);
+    const { width, depth, tray, lid, key, base } = pack(o);
+    if (o.cover === false) {
+      if (width > w || depth > o.z || d < 44) return [];
+      const parts = base
+        ? [
+            ["Alignment pockets", base, 0],
+            ["Tray", tray, 0],
+          ]
+        : [["Tray", tray, 0]];
+      return [
+        [
+          {
+            label: "Table tray",
+            parts,
+            x: (o.w - width) / 2,
+            y: (o.d - 44) / 2,
+          },
+        ],
+      ];
+    }
     if (65 > w || width + 4.7 > w || depth > o.z || d < 70) return [];
     const x = (o.w - width) / 2;
     let page = [];
     pages.push(page);
-    add(page, "Open tray", [["Tray", tray, 0]], x, o.margin + 3);
+    add(
+      page,
+      "Open tray",
+      base
+        ? [
+            ["Alignment pockets", base, 0],
+            ["Tray", tray, 0],
+          ]
+        : [["Tray", tray, 0]],
+      x,
+      o.margin + 3,
+    );
     if (d < 107) {
       page = [];
       pages.push(page);
@@ -214,7 +275,7 @@ export function layout(o, ids, kind) {
     return pages;
   }
   const sx = 30 + o.pitch,
-    sy = (o.mag ? 25 : 19) + o.pitch,
+    sy = 19 + o.pitch,
     nx = Math.floor(w / sx),
     ny = Math.floor(d / sy),
     per = nx * ny;
@@ -232,15 +293,6 @@ export function layout(o, ids, kind) {
       o.pitch / 2 -
       Math.floor(j / nx) * sy;
     add(page, id, token(id, o), x, y);
-    if (o.mag)
-      for (let k = 0; k < 4; k++)
-        add(
-          page,
-          "Back cap " + (k + 1),
-          [["Cap", cap(o), 0]],
-          x + 3.5 + 7.5 * k,
-          y - 4.1,
-        );
   });
   return pages;
 }

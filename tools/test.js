@@ -60,7 +60,9 @@ for (o.mag of ["32", "42", "34", "44", ""]) {
   const p = layout(o, ["+1/+1", "+1/+1", "Mana & Gold", "+2/+3"], "tokens")[0];
   check(p);
   const zip = unzipSync(file(p, o));
-  assert(!zip["Metadata/custom_gcode_per_layer.xml"]);
+  const pause = zip["Metadata/custom_gcode_per_layer.xml"];
+  assert.equal(!!pause, !!o.mag);
+  if (o.mag) assert(strFromU8(pause).includes('top_z="3.000"'));
   const xml = strFromU8(zip["3D/3dmodel.model"]);
   assert(xml.includes("Mana &amp; Gold"));
   assert.equal(
@@ -70,3 +72,26 @@ for (o.mag of ["32", "42", "34", "44", ""]) {
   assert(stl(p).length > 1000 && obj(p).length > 1000);
 }
 console.log("Plate, placement, material & format checks passed.");
+
+import { magnetCount } from "../src/design.js";
+import { insertion } from "../src/files.js";
+o.w = 280;
+o.mag = "42";
+o.n = 4;
+o.align = true;
+assert.deepEqual(magnetCount(o, 20), { total: 96, counters: 80, base: 16 });
+for (o.cover of [true, false])
+  for (o.align of [true, false])
+    for (o.n = 1; o.n <= 7; o.n++)
+      for (o.h of [2, 6, 10]) {
+        const p = layout(o, [], "case")[0];
+        check(p);
+        assert.equal(p.length, o.cover ? 4 : 1);
+        assert.equal(insertion(p, 0.2)?.count || 0, o.align ? o.n * 4 : 0);
+        assert.equal(
+          pack(o).tray.v.some(
+            ([x, y, z]) => z > 3 && z < 8 && Math.abs(x - 4.5) < 2.5,
+          ),
+          o.cover,
+        );
+      }

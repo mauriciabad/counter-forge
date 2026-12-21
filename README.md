@@ -6,9 +6,9 @@ Build a set of magnetic tabletop counters and a matching two-sided case. All geo
 
 ## First print
 
-Choose Test pair. Use 0.20 mm layers and a 0.4 mm nozzle. The 4.2 mm counter has a 3.4 mm body and 0.8 mm details. Insert four axial 3 × 2 mm magnets from the underside after printing. Four small printed caps per piece are included. Dry fit before permanently bonding the discs and caps. Keep the two leading poles alike and reverse both at the trailing edge. Repeat for every piece. Magnets pose a serious ingestion hazard. Keep away from children and pets.
+Choose Test pair. Use 0.20 mm layers and a 0.4 mm nozzle. The 4.2 mm counter has a 3.4 mm body and 0.8 mm details. Each counter takes four axial Ø4 × 2 mm discs by default. Insert at the pause after layer 14, before the first roof at layer 15. Creality Hi 0.4 mm 3MF projects include a pause marker. Always verify in Preview and add it manually if missing. The black seal is three layers thick. White details begin at layer 18. Keep the two leading poles alike and reverse both at the trailing edge. Repeat for every piece. Magnets pose a serious ingestion hazard. Keep away from children and pets.
 
-The case has two rows with one to seven stacks each. Its tapered keys print flat. Check the fit and adjust key width in Advanced geometry. The case is a prototype. Test retention before carrying. Printer choices set rectangular bed and slicing hints. Inspect your actual machine profile and filament assignment in the slicer.
+Choose a plain open tray or a travel case with locking keys. Optional magnetic bases use two north-up discs per stack position. Both models have two rows with one to seven stacks each. Its tapered keys print flat. Check the fit and adjust key width in Advanced geometry. The case is a prototype. Test retention before carrying. Printer choices set rectangular bed and slicing hints. Inspect your actual machine profile and filament assignment in the slicer.
 
 ## Development
 
