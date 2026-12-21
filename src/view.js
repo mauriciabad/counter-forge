@@ -1,3 +1,4 @@
+import head from "./dragon.json" with { type: "json" };
 import { wallSlices } from "./slices.js";
 import { pitch } from "./pockets.js";
 import * as T from "three";
@@ -153,6 +154,7 @@ function clear() {
   }
   objects.length = caps.length = stencil.length = 0;
 }
+let showWyrm = false;
 let span = 45,
   high = 24,
   bounds,
@@ -206,7 +208,9 @@ function home() {
       last === "plate"
         ? new T.Vector3(0, -0.01, 500)
         : last === "case"
-          ? new T.Vector3(63, -340, 238)
+          ? showWyrm
+            ? new T.Vector3(210, -340, 201)
+            : new T.Vector3(63, -340, 238)
           : new T.Vector3(75, -215, 252),
     );
   cam.zoom = 1;
@@ -291,6 +295,9 @@ function apply() {
     m.visible = true;
     if (kind === "whole") {
       m.visible = t === 0;
+    } else if (kind === "head") {
+      m.visible = t > 0;
+      m.position.x += layer * t * 14;
     } else if (kind === "slice") {
       m.visible = t > 0;
       m.position.z += layer * travel - shift;
@@ -372,6 +379,7 @@ function remember(i, kind, layer = 0) {
 export function show(id, o, view, ids, page) {
   clear();
   moving = [];
+  showWyrm = o.shell === "wyrm";
   const box = view === "case",
     plate = view === "plate",
     h = thickness(o);
@@ -435,7 +443,24 @@ export function show(id, o, view, ids, page) {
     add(tray, o.casepaint, 0, 0, 0, 0, false, "casepaint");
     if (rows.length) {
       remember(objects.length - 1, "whole");
-      wallSlices(tray, rows).forEach((part, i) => {
+      // Explode the two solid ornaments away from the core so slicing
+      // the magnet levels never cuts across eyes, fangs or horns.
+      const core = showWyrm ? pack({ ...o, shell: "open" }) : { tray, width };
+      if (showWyrm)
+        for (const side of [-1, 1]) {
+          add(
+            head,
+            o.casepaint,
+            side < 0 ? 0 : core.width,
+            22,
+            0,
+            side < 0 ? Math.PI : 0,
+            false,
+            "casepaint",
+          );
+          remember(objects.length - 1, "head", side);
+        }
+      wallSlices(core.tray, rows).forEach((part, i) => {
         add(part, o.casepaint, 0, 0, 0, 0, false, "casepaint");
         const section = objects.at(-1);
         section.userData.transient = true;

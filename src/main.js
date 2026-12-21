@@ -129,7 +129,7 @@ function config() {
     levels: q.mag ? levels : [],
     keys: q.shell === "travel",
     n: +q.cols,
-    cover: q.shell !== "open",
+    cover: q.shell !== "open" && q.shell !== "wyrm",
     align: q.alignment === "on" && !!q.mag,
     h: +q.height,
     mag: q.mag ? q.mag + q.tol : "",
@@ -273,7 +273,9 @@ function draw() {
     ? o.keys
       ? "Case, lid & keys"
       : "Tray & lift-off lid"
-    : "Table tray";
+    : o.shell === "wyrm"
+      ? "Watchwyrm"
+      : "Table tray";
   $("count").textContent = count + " counters";
   $("space").textContent =
     count +
@@ -399,7 +401,9 @@ function draw() {
     ? "Keys wedge by friction. No catch prevents them sliding out if the fit is loose. Test before carrying."
     : o.cover
       ? "The plain lid lifts straight off. Keep the case upright."
-      : "Open sides, no lid and no slots.";
+      : o.shell === "wyrm"
+        ? "One color. Print upright on the flat base. Carry counters separately. Reduce columns if the horns and heads exceed your bed."
+        : "Open sides, no lid and no slots.";
   $("baseview").hidden = !o.align;
   $("caseTools").hidden = view !== "case";
   $("wallTools").hidden = !divider;
@@ -487,7 +491,9 @@ function draw() {
   $("heading").textContent = box
     ? o.cover
       ? "Travel case"
-      : "Table tray"
+      : o.shell === "wyrm"
+        ? "Watchwyrm"
+        : "Table tray"
     : plate
       ? "Print plate"
       : current;

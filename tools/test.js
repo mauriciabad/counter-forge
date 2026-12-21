@@ -21,7 +21,7 @@ const o = {
   z: 300,
   margin: 10,
 };
-function check(page) {
+function check(page, bed = o) {
   const boxes = [];
   for (const { parts, x, y } of page) {
     const points = parts.flatMap(([, m]) => m.v);
@@ -30,8 +30,8 @@ function check(page) {
     assert(Math.abs(box[2][0]) < 0.0001);
     for (let i = 0; i < 2; i++)
       assert(
-        box[i][0] >= o.margin - 0.001 &&
-          box[i][1] <= [o.w, o.d][i] - o.margin + 0.001,
+        box[i][0] >= bed.margin - 0.001 &&
+          box[i][1] <= [bed.w, bed.d][i] - bed.margin + 0.001,
         JSON.stringify(box),
       );
     for (const b of boxes)
@@ -101,12 +101,12 @@ for (o.cover of [true, false])
         );
       }
 import { distances, pockets, pitch } from "../src/pockets.js";
-function manifold(mesh) {
+function manifold(mesh, carrier = true) {
   const edges = new Set();
   const pts = mesh.v.map((v) => v.map((t) => Math.round(t * 1e5)));
   for (const f of mesh.f) {
     const [a, b, c] = f.map((k) => pts[k]);
-    if ([a, b, c].every((p) => p[2] === 280000))
+    if (carrier && [a, b, c].every((p) => p[2] === 280000))
       assert((b[0] - a[0]) * (c[1] - a[1]) > (c[0] - a[0]) * (b[1] - a[1]));
   }
   for (const f of mesh.f)
@@ -251,3 +251,42 @@ assert.deepEqual(
 console.log(
   "Verified all 15 base selections across both rows, sizes, allowances, widths and walls.",
 );
+
+const wyrm = {
+  ...o,
+  cover: false,
+  keys: false,
+  shell: "wyrm",
+  w: 320,
+  d: 260,
+  z: 300,
+  margin: 10,
+  mag: "",
+  levels: [],
+  text: 0.8,
+  rim: 0.8,
+  headroom: 1,
+};
+for (let n = 1; n <= 7; n++) {
+  const opt = { ...wyrm, n, h: n === 1 ? 2 : n === 7 ? 10 : 6 };
+  const p = pack(opt);
+  manifold(p.tray, false);
+  const [page] = layout(opt, [], "case");
+  check(page, opt);
+  assert.equal(page.length, 1);
+  const xs = p.tray.v.map((v) => v[0] + page[0].x);
+  assert(Math.abs(Math.max(...xs) + Math.min(...xs) - opt.w) < 0.001);
+  assert(Math.abs(Math.max(...xs) - Math.min(...xs) - p.width) < 0.001);
+  assert(Math.abs(Math.max(...p.tray.v.map((v) => v[2])) - p.depth) < 0.001);
+  assert.equal(
+    layout({ ...opt, w: p.width + 2 * opt.margin - 0.1 }, [], "case").length,
+    0,
+  );
+}
+const magnetic = { ...wyrm, mag: "42", align: true, n: 4, h: 6, levels: [4] };
+const original = pack({ ...magnetic, shell: "open" });
+const sculpted = pack(magnetic);
+manifold(sculpted.tray, false);
+assert.deepEqual(sculpted.rows, original.rows);
+assert.deepEqual(sculpted.base, original.base);
+console.log("Verified Watchwyrm seams, plate bounds and magnet positions.");

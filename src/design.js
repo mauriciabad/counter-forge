@@ -1,3 +1,4 @@
+import { watchwyrm, wyrmHeight, wyrmSpan } from "./wyrm.js";
 import openTrays from "./open.json" with { type: "json" };
 import plainLids from "./plain-lids.json" with { type: "json" };
 import {
@@ -189,25 +190,27 @@ export function pack(o) {
         ? z
         : z + (trayHeight - 28.6) * Math.min(1, (z - 8) / 20.1)
       : stretch(z, depth - 2.9);
+  const sculpt = bare && o.shell === "wyrm";
+  const top = trayHeight + lift;
+  // The magnetic tray replaces the lower floor with a 2.8 mm carrier.
+  const body = morph(
+    keys ? tray : openTrays[o.n],
+    trayHeight + "-" + lift,
+    ([x, y, z]) => [
+      x,
+      y,
+      base && z < 2.12 ? 2.8 + (z * 0.32) / 2.12 : lift + scaleTray(z),
+    ],
+  );
   return {
-    width,
+    width: width + (sculpt ? wyrmSpan : 0),
     base,
     lift,
-    depth: trayHeight + lift + (bare ? 0 : 2.4),
-    // Preserve key alignment. On the magnetic tray the first 1.8 mm
-    // of the old floor is replaced by the 2.8 mm pocket carrier.
+    depth: sculpt ? Math.max(wyrmHeight, top + 7) : top + (bare ? 0 : 2.4),
     rows,
     keys,
     tray: hollowDivider(
-      morph(
-        keys ? tray : openTrays[o.n],
-        trayHeight + "-" + lift,
-        ([x, y, z]) => [
-          x,
-          y,
-          base && z < 2.12 ? 2.8 + (z * 0.32) / 2.12 : lift + scaleTray(z),
-        ],
-      ),
+      sculpt ? watchwyrm(body, width, top, o.n, openTrays[o.n], lift) : body,
       rows,
       o.mag ? distances(o).radius : 0,
     ),
@@ -248,9 +251,9 @@ export function layout(o, ids, kind) {
       return [
         [
           {
-            label: "Table tray",
+            label: o.shell === "wyrm" ? "Watchwyrm" : "Table tray",
             parts,
-            x: (o.w - width) / 2,
+            x: (o.w - width + (o.shell === "wyrm" ? wyrmSpan : 0)) / 2,
             y: (o.d - 44) / 2,
           },
         ],
