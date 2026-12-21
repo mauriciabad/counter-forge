@@ -79,7 +79,12 @@ o.w = 280;
 o.mag = "42";
 o.n = 4;
 o.align = true;
-assert.deepEqual(magnetCount(o, 20), { total: 96, counters: 80, base: 16 });
+assert.deepEqual(magnetCount(o, 20), {
+  total: 96,
+  counters: 80,
+  base: 16,
+  divider: 0,
+});
 for (o.cover of [true, false])
   for (o.align of [true, false])
     for (o.n = 1; o.n <= 7; o.n++)
@@ -139,3 +144,43 @@ for (o.mag of ["32", "34", "42", "44"])
 console.log(
   "Verified paired pocket alignment and closed manifold meshes across all 128 variants.",
 );
+import { stops } from "../src/files.js";
+Object.assign(o, {
+  cover: true,
+  keys: false,
+  n: 4,
+  h: 6,
+  mag: "42",
+  align: true,
+  wall: 0.45,
+  levels: [1, 3, 6],
+});
+assert.deepEqual(magnetCount(o, 20), {
+  total: 144,
+  counters: 80,
+  base: 16,
+  divider: 48,
+});
+const loose = layout(o, [], "case")[0];
+assert.equal(loose.length, 2);
+assert.deepEqual(
+  stops(loose, 0.2).map((s) => s.before),
+  [15, 32, 74, 137],
+);
+assert.equal(
+  strFromU8(
+    unzipSync(file(loose, o))["Metadata/custom_gcode_per_layer.xml"],
+  ).match(/<layer /g).length,
+  4,
+);
+for (o.keys of [false, true])
+  for (o.align of [true, false])
+    for (o.h of [2, 6, 10]) {
+      o.levels = Array.from({ length: o.h }, (_, i) => i + 1);
+      const p = pack(o);
+      assert.equal(p.rows.length, o.h);
+      assert(p.rows.at(-1).roof < p.depth - 2.4);
+      assert.equal(p.rows[0].centers.length, 16);
+      check(layout(o, [], "case")[0]);
+    }
+console.log("Verified lid variants, per-level counts and encoded pauses.");

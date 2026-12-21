@@ -1,5 +1,6 @@
 import openTrays from "./open.json" with { type: "json" };
-import { pockets } from "./pockets.js";
+import plainLids from "./plain-lids.json" with { type: "json" };
+import { pockets, dividerRows, hollowDivider, distances } from "./pockets.js";
 import solids from "./solids.json" with { type: "json" };
 import font from "./font.json" with { type: "json" };
 import a from "./cases1.json" with { type: "json" };
@@ -149,10 +150,18 @@ export function token(l, o) {
     ];
   });
 }
+export function selectedLevels(o) {
+  return o.mag
+    ? [...new Set(o.levels || [])]
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= o.h)
+        .sort((a, b) => a - b)
+    : [];
+}
 export function magnetCount(o, count) {
   const counters = o.mag ? count * 4 : 0;
   const base = o.mag && o.align ? o.n * 4 : 0;
-  return { counters, base, total: counters + base };
+  const divider = selectedLevels(o).length * o.n * 4;
+  return { counters, base, divider, total: counters + base + divider };
 }
 export function pack(o) {
   const width = 18 + 31.4 * o.n,
@@ -164,10 +173,12 @@ export function pack(o) {
   const base = o.mag && o.align ? pockets(o, true) : null;
   const lift = base ? 1 : 0;
   const bare = o.cover === false;
+  const keys = !bare && o.keys !== false;
+  const rows = dividerRows(o, selectedLevels(o), thickness(o), 2.4 + lift);
   const trayHeight = depth + change - 2.4;
   // The slot-free tray has no holes to preserve. Only stretch the straight slope.
   const scaleTray = (z) =>
-    bare
+    !keys
       ? z <= 8
         ? z
         : z + (trayHeight - 28.6) * Math.min(1, (z - 8) / 20.1)
@@ -179,20 +190,34 @@ export function pack(o) {
     depth: trayHeight + lift + (bare ? 0 : 2.4),
     // Preserve key alignment. On the magnetic tray the first 1.8 mm
     // of the old floor is replaced by the 2.8 mm pocket carrier.
-    tray: morph(
-      bare ? openTrays[o.n] : tray,
-      trayHeight + "-" + lift,
-      ([x, y, z]) => [
-        x,
-        y,
-        base && z < 2.12 ? 2.8 + (z * 0.32) / 2.12 : lift + scaleTray(z),
-      ],
+    rows,
+    keys,
+    tray: hollowDivider(
+      morph(
+        keys ? tray : openTrays[o.n],
+        trayHeight + "-" + lift,
+        ([x, y, z]) => [
+          x,
+          y,
+          base && z < 2.12 ? 2.8 + (z * 0.32) / 2.12 : lift + scaleTray(z),
+        ],
+      ),
+      rows,
+      o.mag ? distances(o).radius : 0,
     ),
-    lid: morph(lid, change, ([x, y, z]) => [
-      x,
-      y,
-      depth + change - stretch(depth - z, depth - 2.9),
-    ]),
+    lid: !keys
+      ? morph(plainLids[o.n], trayHeight, ([x, y, z]) => [
+          x,
+          y,
+          z +
+            (trayHeight - 28.6) *
+              Math.max(0, Math.min(1, (z - 3.6) / (31 - 3.6 - 3.5))),
+        ])
+      : morph(lid, change, ([x, y, z]) => [
+          x,
+          y,
+          depth + change - stretch(depth - z, depth - 2.9),
+        ]),
     key: morph(solids.key, o.key, ([x, y, z]) => [(x * o.key) / 100, y, z]),
   };
 }
@@ -247,6 +272,7 @@ export function layout(o, ids, kind) {
     }
     const y = d < 107 ? o.margin + 3 : o.margin + 55;
     add(page, "Travel lid", [["Lid", lid, 0]], x, y);
+    if (o.keys === false) return pages;
     const rotated = (m) => morph(m, "side", ([x, y, z]) => [-y, x, z]);
     const start = y + 54;
     if (start + 20 > o.d - o.margin) {

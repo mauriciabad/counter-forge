@@ -210,12 +210,66 @@ const easing = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
 };
+let baseSpan = 0,
+  baseHigh = 0;
+export function explodeCase() {
+  if (last !== "case") return;
+  const t = +$("spread").value / 100;
+  if (t) {
+    if (
+      $("axis").value !== "off" ||
+      Math.abs(cam.position.clone().sub(position).normalize().z) > 0.97
+    )
+      home();
+    $("axis").value = "off";
+    cut();
+  }
+  span = baseSpan + 38 * t;
+  high = baseHigh + 126 * t;
+  apply();
+  resize();
+}
+export function assemble() {
+  open = targetOpen = 0;
+  loaded = targetLoad = 1;
+  buttonText();
+  explodeCase();
+  cut();
+  home();
+}
+export function inspectLevel(row) {
+  if (!row) return;
+  open = targetOpen = 1;
+  buttonText();
+  $("slide").value =
+    ((row.bottom + 1.6 - bounds.min.z) / (bounds.max.z - bounds.min.z)) * 100;
+  apply();
+  cut();
+  topView();
+}
 function apply() {
+  const t = last === "case" ? +$("spread").value / 100 : 0;
+  $("open").disabled = !!t;
+  $("load").disabled = !!t;
   for (const { m, kind, x, y, z } of moving) {
     const lift = easing((open - 0.32) / 0.68);
     m.position.set(x, y, z);
     m.visible = true;
-    if (kind === "lid" || kind === "pin") {
+    if (kind === "base") {
+      m.position.z -= t * 28;
+    } else if (kind === "floor") {
+      m.position.z -= t * 14;
+    } else if (kind === "wall") {
+      m.position.y += (y < 22 ? -1 : 1) * t * 21;
+    } else if (t && (kind === "lid" || kind === "pin")) {
+      if (kind === "lid") {
+        m.position.z += t * 51;
+        m.position.y += t * 28;
+      } else {
+        m.position.y -= t * 59;
+        m.position.z += t * 13;
+      }
+    } else if (kind === "lid" || kind === "pin") {
       m.visible = open < 0.999;
       m.position.z += lift * high * 1.6;
       if (kind === "pin") {
@@ -224,7 +278,8 @@ function apply() {
       }
     } else {
       m.position.y +=
-        (kind === "near" ? -1 : 1) * easing(1 - loaded) * (high + 60);
+        (kind === "near" ? -1 : 1) *
+        (t * 35 + easing(1 - loaded) * (high + 60));
       m.visible = loaded > 0.001;
     }
   }
@@ -287,7 +342,7 @@ export function show(id, o, view, ids, page) {
       );
       if (view === "chain" && k === "Body")
         objects.at(-1).userData.tint = y === pitch ? 0xc2b696 : 0xe9dfbd;
-      if (m.centers && o.mag && !box) {
+      if (m.centers && o.mag && (!box || $("axis").value !== "off")) {
         for (const [i, [a, b]] of m.centers.entries()) {
           if ($("discs").checked || view !== "token")
             for (let side = 0; side < 2; side++) {
@@ -300,8 +355,8 @@ export function show(id, o, view, ids, page) {
               add(
                 geom,
                 (i + side) % 2 === 0 ? 0xed5848 : 0x3588ff,
-                x + a,
-                y + b,
+                x + (turn ? -a : a),
+                y + (turn ? -b : b),
                 z + 1.1 + side + gap * 0.5,
               );
             }
@@ -310,9 +365,10 @@ export function show(id, o, view, ids, page) {
     }
   }
   if (box) {
-    const { tray, lid, key, width, depth, base, lift } = pack(o);
+    const { tray, lid, key, width, depth, base, lift, rows, keys } = pack(o);
     if (base) {
       add(base, o.casepaint);
+      remember(objects.length - 1, "base");
       if ($("baseDiscs").checked)
         for (const [x, y] of base.centers)
           for (const side of [0, 1]) {
@@ -324,16 +380,32 @@ export function show(id, o, view, ids, page) {
               y,
               1.1 + side,
             );
+            remember(objects.length - 1, "floor");
           }
     }
     add(tray, o.casepaint);
+    if ($("wallDiscs").checked)
+      for (const { centers, bottom } of rows)
+        for (const [x, y] of centers)
+          for (const side of [0, 1]) {
+            const r = +o.mag[0] / 2;
+            add(
+              new T.CylinderGeometry(r, r, 1, 40).rotateX(Math.PI / 2),
+              side ? 0x3588ff : 0xed5848,
+              x,
+              y,
+              bottom + 0.5 + side,
+            );
+            remember(objects.length - 1, "wall");
+          }
     if (o.cover) {
       add(lid, o.casepaint, 0, 44, depth, 0, true);
       remember(objects.length - 1, "lid");
-      for (const x of [4.5, width - 4.5]) {
-        add(key, o.keypaint, x, -6, 3.6 + lift);
-        remember(objects.length - 1, "pin");
-      }
+      if (keys)
+        for (const x of [4.5, width - 4.5]) {
+          add(key, o.keypaint, x, -6, 3.6 + lift);
+          remember(objects.length - 1, "pin");
+        }
     } else {
       open = targetOpen = 1;
     }
@@ -355,6 +427,11 @@ export function show(id, o, view, ids, page) {
     }
     span = (width + 10) * 1.13 + 15;
     high = 56 + depth * 0.92;
+    baseHigh = high;
+    baseSpan = span;
+    const t = +$("spread").value / 100;
+    span += t * 38;
+    high += t * 126;
   } else if (plate) {
     const bed = new T.BoxGeometry(o.w, o.d, 1);
     add(bed, 0x405253, o.w / 2, o.d / 2, -0.55);

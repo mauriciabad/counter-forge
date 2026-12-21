@@ -15,7 +15,7 @@ import {
   magnetCount,
   unsupported,
 } from "./design.js";
-import { file, stl, obj, insertion } from "./files.js";
+import { file, stl, obj, stops } from "./files.js";
 const $ = (id) => document.getElementById(id);
 const option = (text, val = text) => new Option(text, val);
 const button = (name, fn) => {
@@ -84,6 +84,15 @@ function printer() {
   machine.forEach((id, i) => ($(id).value = presets[$("printer").value][i]));
 }
 printer();
+let levels = [1];
+function pickLevels(next) {
+  levels = [...new Set(next)].sort((a, b) => a - b);
+  $("spread").value = 0;
+  switchTo("case");
+}
+$("none").onclick = () => pickLevels([]);
+$("every").onclick = () =>
+  pickLevels(Array.from({ length: +$("height").value }, (_, i) => i + 1));
 const fields = [
   "cols",
   "height",
@@ -111,8 +120,10 @@ function config() {
     four = $("palette").selectedIndex === 1;
   const o = {
     ...q,
+    levels: q.mag ? levels : [],
+    keys: q.shell === "travel",
     n: +q.cols,
-    cover: q.shell === "travel",
+    cover: q.shell !== "open",
     align: q.alignment === "on" && !!q.mag,
     h: +q.height,
     mag: q.mag ? q.mag + q.tol : "",
@@ -208,7 +219,8 @@ $("custom").onsubmit = (e) => {
 };
 const pretty = (v) => +v.toFixed(2);
 function switchTo(next) {
-  if (view === "chain" && next !== "chain") $("axis").value = "off";
+  if ((view === "case" || view === "chain") && next !== view)
+    $("axis").value = "off";
   view = next;
   if (view === "case") $("subject").value = "case";
   else if (view !== "plate" && $("subject").value === "case")
@@ -220,6 +232,7 @@ function design() {
   return {
     schema: 1,
     settings: values(),
+    levels,
     counts: [...counts].filter((x) => x[1]),
     custom,
     current,
@@ -233,6 +246,7 @@ function draw() {
     $("share").hidden = true;
     return;
   }
+  levels = levels.filter((k) => k <= +$("height").value);
   o = config();
   ids = [...counts].flatMap(([k, n]) => Array(n).fill(k));
   const count = ids.length,
@@ -247,10 +261,12 @@ function draw() {
     pretty(depth) +
     " mm";
   $("open").hidden = !o.cover;
-  $("keypaint").parentElement.hidden = !o.cover;
-  $("key").disabled = !o.cover;
+  $("keypaint").parentElement.hidden = !o.keys;
+  $("key").disabled = !o.keys;
   $("subject").options[1].textContent = o.cover
-    ? "Case, lid & keys"
+    ? o.keys
+      ? "Case, lid & keys"
+      : "Tray & lift-off lid"
     : "Table tray";
   $("count").textContent = count + " counters";
   $("space").textContent =
@@ -294,28 +310,75 @@ function draw() {
         : "Verify a continuous perimeter in the slicer.");
   }
   $("tol").disabled = $("alignment").disabled = !o.mag;
-  const { counters, base, total } = magnetCount(o, count);
-  const bill = total
-    ? total +
-      " magnets · Ø" +
-      o.mag[0] +
-      " × 2 mm · " +
-      counters +
-      " in counters + " +
-      base +
-      " in one case"
-    : "0 magnets";
+  const { counters, base, divider, total } = magnetCount(o, count);
+  const bill =
+    total +
+    " magnets · " +
+    counters +
+    " counters + " +
+    base +
+    " base + " +
+    divider +
+    " walls";
   $("need").textContent = bill;
-  $("caseinfo").textContent += o.align
-    ? " " + base + " alignment magnets, north up."
-    : " No case magnets.";
+  $("grand").textContent = total + " magnets required";
+  $("spec").textContent = o.mag
+    ? "Ø" + o.mag[0] + " × 2 mm · set + 1 case"
+    : "No magnets";
+  $("billTokens").textContent = counters;
+  $("billBase").textContent = base;
+  $("billWalls").textContent = divider;
+  $("levels").replaceChildren();
+  for (let k = 1; k <= o.h; k++) {
+    const b = button(String(k), () =>
+      pickLevels(
+        levels.includes(k) ? levels.filter((a) => a !== k) : [...levels, k],
+      ),
+    );
+    b.disabled = !o.mag;
+    b.setAttribute("aria-label", "Stack level " + k);
+    b.setAttribute("aria-pressed", o.levels.includes(k));
+    b.classList.toggle("on", o.levels.includes(k));
+    $("levels").append(b);
+  }
+  $("none").disabled = $("every").disabled = !o.mag;
+  $("levelinfo").textContent = o.mag
+    ? o.levels.length +
+      (o.levels.length === 1 ? " level × " : " levels × ") +
+      o.n * 2 +
+      " stacks × 2 = " +
+      divider +
+      " wall magnets"
+    : "Select a magnet size under Materials.";
+  $("casebill").textContent =
+    base +
+    divider +
+    " magnets in this case · " +
+    base +
+    " base + " +
+    divider +
+    " walls. " +
+    total +
+    " total including counters.";
+  $("retention").textContent = o.keys
+    ? "Keys wedge by friction. No catch prevents them sliding out if the fit is loose. Test before carrying."
+    : o.cover
+      ? "The plain lid lifts straight off. Keep the case upright."
+      : "Open sides, no lid and no slots.";
   $("baseview").hidden = !o.align;
+  $("caseTools").hidden = view !== "case";
+  $("wallTools").hidden = !divider;
+  const selection = $("levelView").value;
+  $("levelView").replaceChildren(
+    ...o.levels.map((k) => option("Level " + k, k)),
+  );
+  if (o.levels.includes(+selection)) $("levelView").value = selection;
   $("shopping").textContent = total
     ? bill +
       ". Minimum packs of 20 / 50 / 100 discs — " +
       [20, 50, 100].map((n) => Math.ceil(total / n)).join(" / ") +
-      ". Allow spares for fit tests."
-    : "Solid bodies. Base alignment requires magnetic tokens.";
+      ". Allow spares."
+    : "Solid bodies without magnets.";
   for (const k of ["p1", "p2"]) $(k).parentNode.hidden = !o.four;
   for (const [k, row] of rows) {
     row.classList.toggle("current", k === current);
@@ -339,7 +402,7 @@ function draw() {
     format = $("format").value;
   const box = view === "case";
   o.inks = isBox
-    ? !o.cover || o.casepaint === o.keypaint
+    ? !o.keys || o.casepaint === o.keypaint
       ? [o.casepaint]
       : [o.casepaint, o.keypaint]
     : o.colors;
@@ -366,7 +429,11 @@ function draw() {
       count +
       " counters fit · " +
       2 * o.n +
-      (o.cover ? " stacks · printed sliding keys" : " stacks · open tray")
+      (o.keys
+        ? " stacks · friction keys"
+        : o.cover
+          ? " stacks · lift-off lid"
+          : " stacks · open tray")
     : plate
       ? "Exact model positions · reserve room for any purge tower in your slicer."
       : view === "token"
@@ -374,7 +441,9 @@ function draw() {
         : "Three copies of the selected counter";
   $("total").textContent = isBox
     ? o.cover
-      ? "4 printed parts"
+      ? o.keys
+        ? "4 printed parts"
+        : "2 printed parts"
       : "1 printed tray"
     : wanted.length + " counters";
   [...$("tabs").children].forEach((el, i) =>
@@ -407,34 +476,48 @@ function draw() {
       : o.layer > o.nozzle * 0.8
         ? "Check layer height against nozzle size."
         : "";
-  const stop = pages[ix] && insertion(pages[ix], o.layer);
+  const schedule = pages[ix] ? stops(pages[ix], o.layer) : [];
   const encoded =
     o.printer === "Creality Hi" && o.nozzle === 0.4 && format === "3MF";
-  const message = stop
-    ? "This plate needs " +
-      stop.count +
-      " magnets. " +
-      (encoded ? "Hi pause encoded. Verify" : "Set a manual pause") +
-      " before the first roof layer (approximately layer " +
-      stop.before +
-      ", Z " +
-      stop.z.toFixed(2) +
-      " mm). "
-    : "No magnet pause on this plate. ";
+  const number = schedule.reduce((sum, s) => sum + s.count, 0);
   $("details").textContent =
-    message +
+    (number
+      ? number +
+        " magnets on this plate. " +
+        (encoded
+          ? "Hi pauses encoded. Verify in Preview."
+          : "Add pauses manually before sealing.")
+      : "No magnet pause on this plate.") +
     (isBox
-      ? (o.align ? "Two north-up discs per stack. " : "") +
-        (o.cover ? "Slide keys lock the lid." : "Open tray without key slots.")
+      ? ""
       : o.four
-        ? "Four colors on one plate."
-        : "Change to the detail color after 3.40 mm.");
+        ? " Four colors on one plate."
+        : " Change to white after 3.40 mm.");
+  for (const s of schedule) {
+    const row = document.createElement("span");
+    row.textContent =
+      s.where +
+      " · " +
+      s.count +
+      " discs" +
+      (s.where.startsWith("Wall")
+        ? " S up"
+        : s.where === "Base"
+          ? " N up"
+          : "") +
+      " · before layer " +
+      s.before +
+      " (Z " +
+      s.z.toFixed(2) +
+      " mm)";
+    $("details").append(row);
+  }
   viewer?.show(current, o, view, ids, pages[ix]);
 }
 function asset(page, kind, opt, format) {
   const colors =
     kind === "case"
-      ? !opt.cover || opt.casepaint === opt.keypaint
+      ? !opt.keys || opt.casepaint === opt.keypaint
         ? [opt.casepaint]
         : [opt.casepaint, opt.keypaint]
       : opt.colors;
@@ -481,6 +564,8 @@ $("save").onclick = () => save(settings(), "counter-forge.json");
 $("reset").onclick = () => {
   for (const k in initial) $(k).value = initial[k];
   custom = [];
+  levels = [1];
+  $("spread").value = 0;
   view = "token";
   $("subject").value = "tokens";
   $("axis").value = "off";
@@ -495,6 +580,12 @@ $("read").onchange = async (e) => {
     const f = input.files[0];
     if (!f || f.size > 300000) throw Error();
     const a = JSON.parse(await f.text());
+    a.levels ??= [];
+    if (
+      !Array.isArray(a.levels) ||
+      !a.levels.every((k) => Number.isInteger(k) && k >= 1 && k <= 10)
+    )
+      throw Error();
     a.settings.wall ??= "0.9";
     a.settings.alignment ??= "off";
     a.settings.shell ??= "travel";
@@ -528,6 +619,7 @@ $("read").onchange = async (e) => {
     custom = [
       ...new Set([...a.custom, ...a.counts.map((t) => t[0]), a.current]),
     ].filter((k) => !labels.includes(k));
+    levels = [...new Set(a.levels)].sort((a, b) => a - b);
     counts = new Map(a.counts);
     current = a.current;
     active = "";
@@ -575,6 +667,7 @@ for (const id of [
   "subject",
   "visible",
   "baseDiscs",
+  "wallDiscs",
   "discs",
 ])
   $(id).onchange = () => {
@@ -594,11 +687,27 @@ $("external").onclick = () => {
   draw();
   $("reset3").click();
 };
+$("spread").oninput = () => viewer?.explodeCase();
+$("assemble").onclick = () => {
+  $("spread").value = 0;
+  $("axis").value = "off";
+  viewer?.assemble();
+};
+$("cutWall").onclick = () => {
+  $("spread").value = 0;
+  $("wallDiscs").checked = true;
+  $("axis").value = "z";
+  draw();
+  viewer?.inspectLevel(
+    pack(o).rows.find((r) => r.level === +$("levelView").value),
+  );
+};
 $("explode").oninput = draw;
 $("slide").oninput = () => viewer?.cut();
 $("axis").onchange = () => {
   $("slide").value = $("axis").value === "x" ? 22 : 48;
-  viewer?.cut();
+  if (view === "case") draw();
+  else viewer?.cut();
 };
 [...$("tabs").children].forEach(
   (el, i) => (el.onclick = () => switchTo(views[i])),

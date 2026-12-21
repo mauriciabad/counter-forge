@@ -90,3 +90,64 @@ export function pockets(o, tray = false) {
   cache.set(key, m);
   return m;
 }
+
+// Both rows face inward. A disc parallel to the bed with south up sits
+// alongside each north-up leading disc, at the same Z as the counter.
+export function dividerRows(o, levels, stackPitch, floor) {
+  if (!levels.length) return [];
+  const { radius, wall } = distances(o);
+  const slope = 5.714 / 15.7,
+    k = Math.hypot(1, slope);
+  const [a, b] = locations(o, false)[3];
+  const tx = a - halfWidth,
+    ty = b + 0.4;
+  const depth = (radius + wall) * k;
+  // Project onto the offset face, maintaining a 0.9 mm web between rows.
+  const delta = (19.614 - slope * tx + depth - ty) / (k * k);
+  const x = Math.max(
+    tx + slope * delta,
+    (19.614 + depth - (22 - radius - 0.45)) / slope,
+  );
+  const y = 19.614 - slope * x + depth;
+  const centers = [];
+  for (let i = 0; i < o.n; i++)
+    for (const side of [-1, 1]) {
+      const cx = 24.7 + i * 31.4 + side * x;
+      centers.push([cx, y], [cx, 44 - y]);
+    }
+  return levels.map((level) => {
+    const bottom = floor + (level - 1) * stackPitch + 0.6;
+    return { level, bottom, roof: bottom + 2.2, centers };
+  });
+}
+
+// Closed, inward-wound voids in the tray mesh. Keep them within that mesh
+// so the 3MF positive fill rule cuts recesses instead of adding parts.
+export function hollowDivider(tray, rows, radius) {
+  if (!rows.length) return tray;
+  const v = tray.v.slice(),
+    f = tray.f.slice(),
+    n = 40;
+  for (const { centers, bottom, roof } of rows)
+    for (const [x, y] of centers) {
+      const start = v.length;
+      for (const z of [bottom, roof])
+        for (let i = 0; i < n; i++) {
+          const a = (i * 2 * Math.PI) / n;
+          v.push([x + radius * Math.cos(a), y + radius * Math.sin(a), z]);
+        }
+      const mid = v.length;
+      v.push([x, y, bottom], [x, y, roof]);
+      for (let i = 0; i < n; i++) {
+        const a = start + i,
+          b = start + ((i + 1) % n);
+        f.push(
+          [a, b + n, b],
+          [a, a + n, b + n],
+          [mid, a, b],
+          [mid + 1, b + n, a + n],
+        );
+      }
+    }
+  return { v, f, rows };
+}

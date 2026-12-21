@@ -6,13 +6,30 @@ const escapeXML = (s) =>
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+export function stops(items, layer) {
+  const grouped = new Map();
+  function add(roof, count, where) {
+    const before = Math.round(roof / layer) + 1;
+    const stop = grouped.get(before) || {
+      before,
+      z: +(before * layer).toFixed(4),
+      count: 0,
+      where,
+    };
+    stop.count += count;
+    grouped.set(before, stop);
+  }
+  for (const item of items)
+    for (const [k, m] of item.parts) {
+      if (m.centers)
+        add(2.8, m.centers.length, k === "Body" ? "Counters" : "Base");
+      for (const row of m.rows || [])
+        add(row.roof, row.centers.length, "Wall " + row.level);
+    }
+  return [...grouped.values()].sort((a, b) => a.before - b.before);
+}
 export function insertion(items, layer) {
-  const count = items
-    .flatMap((item) => item.parts)
-    .reduce((sum, [, m]) => sum + (m.centers?.length || 0), 0);
-  if (!count) return null;
-  const before = Math.round(2.8 / layer) + 1;
-  return { count, before, z: +(before * layer).toFixed(4) };
+  return stops(items, layer)[0];
 }
 export function file(items, opt) {
   const colors = opt.colors;
@@ -163,14 +180,23 @@ export function file(items, opt) {
       meta("FileVersion", "1.0") +
       meta("Designer", "Counter Forge") +
       "</config>";
-  const stop = insertion(items, opt.layer);
-  if (hi && stop)
+  const schedule = stops(items, opt.layer);
+  if (hi && schedule.length)
     files["Metadata/custom_gcode_per_layer.xml"] =
-      '<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="' +
-      stop.z.toFixed(3) +
-      '" type="1" extruder="1" color="" extra="Insert ' +
-      stop.count +
-      ' magnets below the rim" gcode="PAUSE"/><mode value="MultiExtruder"/></plate></custom_gcodes_per_layer>';
+      '<custom_gcodes_per_layer><plate><plate_info id="1"/>' +
+      schedule
+        .map(
+          (stop) =>
+            '<layer top_z="' +
+            stop.z.toFixed(3) +
+            '" type="1" extruder="1" color="" extra="' +
+            stop.where +
+            " insert " +
+            stop.count +
+            ' magnets below rim" gcode="PAUSE"/>',
+        )
+        .join("") +
+      '<mode value="MultiExtruder"/></plate></custom_gcodes_per_layer>';
   return zipSync(
     Object.fromEntries(
       Object.entries(files).map(([k, v]) => [

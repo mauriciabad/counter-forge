@@ -9,8 +9,8 @@
     />
     <link rel="icon" href="./mark.svg" />
     <title>Counter Forge · The Artificer's Workshop</title>
-    <script type="module" crossorigin src="./assets/index-DJYznaax.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CtbojKRb.css">
+    <script type="module" crossorigin src="./assets/index-BQmrmalI.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-fzrv3uyW.css">
   </head>
   <body>
     <header>
@@ -81,7 +81,8 @@
           <h2>Travel case</h2>
           <label
             >Case style<select id="shell">
-              <option value="travel">Travel · lid and locking keys</option>
+              <option value="travel">Travel · lid and friction keys</option>
+              <option value="loose">Lift-off lid · no keys or slots</option>
               <option value="open">Table tray · no lid or key slots</option>
             </select></label
           >
@@ -102,7 +103,22 @@
               <option value="on">On · two discs per stack</option>
             </select></label
           >
+          <div class="wallPicker">
+            <div class="row">
+              <strong>Inner wall magnets</strong
+              ><button id="none" class="link">Clear</button
+              ><button id="every" class="link">All levels</button>
+            </div>
+            <p>
+              Select any stack levels. Level 1 is the bottom counter. Each level
+              adds two magnets per stack, south up.
+            </p>
+            <div id="levels"></div>
+            <p id="levelinfo"></p>
+          </div>
           <p id="caseinfo"></p>
+          <p id="casebill"></p>
+          <p id="retention"></p>
           <button id="inspect">Inspect case in 3D</button>
         </section>
         <section>
@@ -207,6 +223,16 @@
             <h2 id="heading"></h2>
             <button id="expand">Expand ↗</button>
           </div>
+          <div class="summary" aria-live="polite">
+            <div class="row">
+              <strong id="grand"></strong><small id="spec"></small>
+            </div>
+            <div class="cost">
+              <span>Counters <b id="billTokens"></b></span
+              ><span>Base <b id="billBase"></b></span
+              ><span>Walls <b id="billWalls"></b></span>
+            </div>
+          </div>
           <nav id="tabs">
             <button>Token</button><button>Chain</button><button>Stack</button
             ><button>Case</button><button>Plate</button>
@@ -273,6 +299,27 @@
               ><input type="checkbox" id="visible" checked /> Show tokens</label
             >
           </div>
+          <div id="caseTools">
+            <div class="tools">
+              <span>Explode case</span
+              ><input
+                aria-label="Explode case"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="0"
+                id="spread"
+              /><button id="assemble">Reassemble</button>
+            </div>
+            <div class="tools" id="wallTools">
+              <label class="inline"
+                ><input type="checkbox" id="wallDiscs" checked /> Wall
+                discs</label
+              ><select aria-label="Wall cutaway level" id="levelView"></select
+              ><button id="cutWall">Inspect level</button>
+            </div>
+          </div>
           <p id="caption"></p>
           <div class="divider">✦</div>
           <div class="row">
@@ -333,11 +380,12 @@
       </p>
       <h3>Pause to insert magnets</h3>
       <p>
-        Print point-up on the plate, lettering on top. At 0.20 mm layers pause
-        after layer 14 (2.80 mm), before layer 15 seals the pockets. Open the Hi
-        3MF as a project. Always verify the pause in preview. Add it yourself if
-        missing, especially with other slicers, STL or OBJ. With different layer
-        heights use the first layer bridging the pockets as your reference.
+        Print point-up on the plate, lettering on top. For token and magnetic
+        floor plates at 0.20 mm, pause after layer 14 (2.80 mm), before layer 15
+        seals the pockets. Open the Hi 3MF as a project. Always verify the pause
+        in preview. Add it yourself if missing, especially with other slicers,
+        STL or OBJ. With different layer heights use the first layer bridging
+        the pockets as your reference.
       </p>
       <p>
         Wait for the head to park. With the point up, insert both leading discs
@@ -354,10 +402,29 @@
       </p>
       <h3>Choose your tray</h3>
       <p>
-        Table tray removes the lid and key slots. Turn off base alignment too
-        for a solid, hole-free base. Travel adds the lid and two printed keys.
-        Either version can use two alignment magnets per stack, including empty
-        stacks.
+        Table tray has no lid. Lift-off lid has no keys or holes and can come
+        off when tilted. Travel uses friction keys. To eliminate all magnet
+        pockets, turn off base alignment and clear all wall levels. The count
+        includes empty positions and one case.
+      </p>
+      <h3>Inner wall magnets</h3>
+      <p>
+        Each selected height adds two horizontal pockets per stack in the
+        divider. Put both discs south up on both sides, opposite the counter’s
+        north-up leading pair. Keep floor magnets north up. Reverse every
+        polarity together if you use the opposite convention. The first level is
+        at the bottom. Each selected level needs a separate pause. Use the
+        schedule on the selected plate and verify every cavity and pause in
+        Preview. Avoid splitting the tray into shells or filling internal voids.
+      </p>
+      <h3>What holds the keys?</h3>
+      <p>
+        The crossbar stops the lid from lifting. Friction keeps the bar from
+        sliding back out. Its shaft widens from 3.66 to 4.60 mm in a 4.54 mm
+        slot. This snug fit depends on printing accuracy. There is no latch.
+        Once fully assembled, try pulling each key and tipping the case over a
+        padded surface. If a key moves, increase Key width in small steps and
+        reprint just the keys.
       </p>
       <h3>Secure the travel case</h3>
       <p>

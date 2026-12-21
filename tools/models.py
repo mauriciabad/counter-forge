@@ -121,6 +121,7 @@ def case(n,h):
   for q in [p,translate(scale(p,1,-1,origin=(0,0)),0,H)]:
    ribs.append(loft(q,[(2,0),(depth-3.5,0),(depth-3,.35)]))
  lid=tm.boolean.union([lid,*ribs])
+ if h==6:plain_lids[str(n)]=tidy(lid.copy())
  for x in [4.5,W-4.5]:
   for obj,z in [('base',5.1),('lid',depth-5.1)]:
    slot=round2(box(x-2.27,z-1.82,x+2.27,z+1.82),.46)
@@ -132,8 +133,10 @@ def case(n,h):
 if __name__=='__main__':
  bases={}
  open_trays={}
+ plain_lids={}
  for n in range(1,8):
   print(n,flush=True)
   write('cases%d.json'%n,{h:case(n,h) for h in range(2,11)})
  write('bases.json',bases)
  write('open.json',open_trays)
+ write('plain-lids.json',plain_lids)

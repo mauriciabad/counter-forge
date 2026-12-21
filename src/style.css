@@ -559,3 +559,86 @@ dialog p {
 #gap {
   font-size: 15px;
 }
+.summary {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #132d31;
+  border: 1px solid #84714e;
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin: 9px 0;
+  box-shadow: 0 3px 8px #0003;
+}
+#grand {
+  font-size: 20px;
+  color: #ffdb93;
+}
+#spec {
+  color: #c6e2d9;
+}
+.cost {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 5px;
+  gap: 6px;
+}
+.cost span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c6e2d9;
+  background: #081b22;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.cost b {
+  font-size: 20px;
+  color: #fff4ce;
+}
+.wallPicker {
+  background: #0d1d23;
+  padding: 10px;
+  border: 1px solid #48524c;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+.wallPicker strong {
+  margin-right: auto;
+}
+#levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+#levels button {
+  min-width: 36px;
+}
+#casebill,
+#levelinfo {
+  color: #f3d795;
+}
+#details span {
+  display: block;
+  color: #ffdb93;
+}
+#caseTools {
+  padding: 1px 0;
+}
+@media (max-width: 500px) {
+  #grand {
+    font-size: 17px;
+  }
+  .summary {
+    padding: 6px;
+  }
+  .cost span {
+    font-size: 14px;
+    padding: 3px 4px;
+    flex-wrap: wrap;
+  }
+  .cost b {
+    font-size: 16px;
+  }
+}
