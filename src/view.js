@@ -1,0 +1,357 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { token, pack, cap, thickness } from "./design.js";
+const $ = (id) => document.getElementById(id);
+const canvas = $("three"),
+  renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    stencil: true,
+  });
+renderer.localClippingEnabled = true;
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new T.Scene(),
+  cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
+cam.up.set(0, 0, 1);
+const ctl = new OrbitControls(cam, canvas);
+ctl.enablePan = false;
+ctl.minZoom = 0.42;
+ctl.maxZoom = 7;
+scene.add(new T.HemisphereLight(0xfffcf4, 0xc0e2fa, 1.42));
+const sun = new T.DirectionalLight(0xfffbeb, 2.1);
+sun.position.set(-5, -6, 9);
+scene.add(sun);
+const rim = new T.DirectionalLight(0xd0eeff, 1.2);
+rim.position.set(1, 6, 2);
+scene.add(rim);
+const plane = new T.Plane(),
+  cache = new WeakMap(),
+  objects = [],
+  caps = [],
+  stencil = [];
+function shape(k) {
+  if (!cache.has(k)) {
+    const geom = new T.BufferGeometry();
+    geom.setAttribute("position", new T.Float32BufferAttribute(k.v.flat(), 3));
+    geom.setIndex(k.f.flat());
+    geom.computeVertexNormals();
+    cache.set(k, geom);
+  }
+  return cache.get(k);
+}
+function add(k, color, x = 0, y = 0, z = 0, turn = 0, flip = false) {
+  const geom = k.isBufferGeometry ? k : shape(k);
+  const m = new T.Mesh(
+    geom,
+    new T.MeshStandardMaterial({
+      color,
+      flatShading: true,
+      roughness: 0.72,
+      clippingPlanes: [plane],
+    }),
+  );
+  m.position.set(x, y, z);
+  m.rotation.set(flip ? Math.PI : 0, 0, turn);
+  scene.add(m);
+  objects.push(m);
+  const edges = new T.LineSegments(
+    new T.EdgesGeometry(geom, 26),
+    new T.LineBasicMaterial({
+      color: 0x102124,
+      transparent: true,
+      opacity: 0.19,
+      clippingPlanes: [plane],
+    }),
+  );
+  m.add(edges);
+}
+const square = new T.PlaneGeometry(2500, 2500);
+function makeCuts() {
+  if (caps.length) return;
+  objects.forEach((m, i) => {
+    for (const side of [T.BackSide, T.FrontSide]) {
+      const op =
+        side === T.BackSide
+          ? T.IncrementWrapStencilOp
+          : T.DecrementWrapStencilOp;
+      const mat = new T.MeshBasicMaterial({
+        side,
+        depthWrite: false,
+        depthTest: false,
+        colorWrite: false,
+        clippingPlanes: [plane],
+        stencilWrite: true,
+        stencilFunc: T.AlwaysStencilFunc,
+        stencilFail: op,
+        stencilZFail: op,
+        stencilZPass: op,
+      });
+      const item = new T.Mesh(m.geometry, mat);
+      item.renderOrder = i * 3 + 1;
+      m.add(item);
+      stencil.push(item);
+    }
+    const cap = new T.Mesh(
+      square,
+      new T.MeshBasicMaterial({
+        side: T.DoubleSide,
+        color: m.material.color.clone().lerp(new T.Color(0xffae4e), 0.44),
+        stencilWrite: true,
+        stencilFunc: T.NotEqualStencilFunc,
+        stencilRef: 0,
+        stencilFail: T.ReplaceStencilOp,
+        stencilZFail: T.ReplaceStencilOp,
+        stencilZPass: T.ReplaceStencilOp,
+      }),
+    );
+    cap.renderOrder = i * 3 + 2;
+    cap.onAfterRender = (r) => r.clearStencil();
+    scene.add(cap);
+    caps.push(cap);
+  });
+}
+function clear() {
+  for (const m of [...objects, ...caps]) {
+    scene.remove(m);
+    m.material.dispose();
+    for (const c of m.children) {
+      if (c.isLineSegments) c.geometry.dispose();
+      c.material.dispose();
+    }
+    if (m.geometry.type !== "BufferGeometry") m.geometry.dispose();
+  }
+  objects.length = caps.length = stencil.length = 0;
+}
+let span = 45,
+  high = 24,
+  bounds,
+  last = "",
+  position;
+function render() {
+  if (canvas.clientWidth) renderer.render(scene, cam);
+}
+function resize() {
+  if (!canvas.clientWidth) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    hh = Math.max(high, (span * h) / w) / 2;
+  renderer.setSize(w, h, false);
+  cam.top = hh;
+  cam.bottom = -hh;
+  cam.right = (hh * w) / h;
+  cam.left = -cam.right;
+  cam.updateProjectionMatrix();
+  render();
+}
+new ResizeObserver(resize).observe(canvas);
+ctl.addEventListener("change", render);
+export function cut() {
+  const axis = $("axis").value,
+    enabled = axis !== "off";
+  if (enabled) makeCuts();
+  $("slide").hidden = !enabled;
+  $("distance").hidden = !enabled;
+  const n = new T.Vector3(0, 0, -1);
+  if (axis === "x") n.set(-1, 0, 0);
+  if (axis === "y") n.set(0, 1, 0);
+  const k = enabled ? axis : "z",
+    d = (bounds.max[k] - bounds.min[k]) * (+$("slide").value / 100);
+  const v = bounds.min[k] + d;
+  plane.set(n, enabled ? -v * n[k] + 0.0001 : 2000);
+  $("distance").textContent = d.toFixed(1) + " mm";
+  for (const [i, c] of caps.entries()) {
+    c.visible = enabled && objects[i].visible;
+    plane.coplanarPoint(c.position);
+    c.lookAt(c.position.clone().add(n));
+  }
+  for (const c of stencil) c.visible = enabled;
+  render();
+}
+function home() {
+  ctl.target.copy(position);
+  cam.position
+    .copy(position)
+    .add(
+      last === "plate"
+        ? new T.Vector3(0, -0.01, 500)
+        : last === "case"
+          ? new T.Vector3(63, -340, 238)
+          : new T.Vector3(75, -215, 252),
+    );
+  cam.zoom = 1;
+  ctl.update();
+  resize();
+}
+$("reset3").onclick = home;
+let moving = [],
+  open = 1,
+  loaded = 1,
+  targetOpen = 1,
+  targetLoad = 1,
+  animating = false;
+function buttonText() {
+  $("open").textContent = targetOpen ? "Close lid" : "Open lid";
+  $("load").textContent = targetLoad ? "Unload tokens" : "Load tokens";
+}
+const easing = (x) => {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+};
+function apply() {
+  for (const { m, kind, x, y, z } of moving) {
+    const lift = easing((open - 0.32) / 0.68);
+    m.position.set(x, y, z);
+    m.visible = true;
+    if (kind === "lid" || kind === "pin") {
+      m.visible = open < 0.999;
+      m.position.z += lift * high * 1.6;
+      if (kind === "pin") {
+        m.position.y -= easing(open / 0.32) * 70;
+        m.visible = open < 0.32;
+      }
+    } else {
+      m.position.y +=
+        (kind === "near" ? -1 : 1) * easing(1 - loaded) * (high + 60);
+      m.visible = loaded > 0.001;
+    }
+  }
+  if (caps.length)
+    objects.forEach(
+      (m, i) => (caps[i].visible = m.visible && $("axis").value !== "off"),
+    );
+  render();
+}
+function run() {
+  buttonText();
+  if (animating) return;
+  animating = true;
+  let now = performance.now();
+  function loop(t) {
+    const step = Math.min(0.09, Math.max(0, (t - now) / 750));
+    now = t;
+    const next = (x, end) =>
+      x + Math.sign(end - x) * Math.min(step, Math.abs(x - end));
+    if (open < 1 && loaded !== targetLoad) open = next(open, 1);
+    else if (loaded !== targetLoad) loaded = next(loaded, targetLoad);
+    else open = next(open, targetOpen);
+    apply();
+    if (open !== targetOpen || loaded !== targetLoad)
+      requestAnimationFrame(loop);
+    else animating = false;
+  }
+  requestAnimationFrame(loop);
+}
+$("open").onclick = () => {
+  targetOpen = 1 - targetOpen;
+  run();
+};
+$("load").onclick = () => {
+  targetOpen = 1;
+  targetLoad = 1 - targetLoad;
+  if (targetLoad && !$("visible").checked) $("visible").click();
+  run();
+};
+function remember(i, kind) {
+  for (const m of objects.slice(i))
+    moving.push({ m, kind, x: m.position.x, y: m.position.y, z: m.position.z });
+}
+export function show(id, o, view, ids, page) {
+  clear();
+  moving = [];
+  const box = view === "case",
+    plate = view === "plate",
+    h = thickness(o);
+  function piece(key, x, y, z, turn = 0) {
+    const gap = view === "token" ? +$("explode").value : 0;
+    for (const [k, m, c] of token(key, o)) {
+      add(m, o.colors[c], x, y, z + (c ? gap * 0.55 : 0), turn);
+      if (!c && o.mag && !box && view === "token") {
+        for (const [i, [a, b]] of m.centers.entries()) {
+          if ($("discs").checked)
+            for (let side = 0; side < 2; side++) {
+              const geom = new T.CylinderGeometry(
+                +o.mag[0] / 2,
+                +o.mag[0] / 2,
+                1,
+                40,
+              ).rotateX(Math.PI / 2);
+              add(
+                geom,
+                (i + side) % 2 === 0 ? 0xed5848 : 0x3588ff,
+                x + a,
+                y + b,
+                z + 1.1 + side - gap * 0.5,
+              );
+            }
+          add(cap(o), o.colors[0], x + a, y + b, z - gap);
+        }
+      }
+    }
+  }
+  if (box) {
+    const { tray, lid, key, width, depth } = pack(o);
+    add(tray, o.casepaint);
+    add(lid, o.casepaint, 0, 44, depth, 0, true);
+    remember(objects.length - 1, "lid");
+    for (const x of [4.5, width - 4.5]) {
+      add(key, o.keypaint, x, -4, 3.6);
+      remember(objects.length - 1, "pin");
+    }
+    if ($("visible").checked) {
+      ids.slice(0, o.n * 2 * o.h).forEach((label, i) => {
+        const slot = i % (o.n * 2),
+          x = 24.7 + 31.4 * (slot % o.n),
+          far = slot >= o.n;
+        const n = objects.length;
+        piece(
+          label,
+          x + (far ? 14.92 : -14.92),
+          far ? 43.6 : 0.4,
+          2.4 + h * Math.floor(i / (o.n * 2)),
+          far ? Math.PI : 0,
+        );
+        remember(n, far ? "far" : "near");
+      });
+    }
+    span = (width + 10) * 1.13 + 15;
+    high = 56 + depth * 0.92;
+  } else if (plate) {
+    const bed = new T.BoxGeometry(o.w, o.d, 1);
+    add(bed, 0x405253, o.w / 2, o.d / 2, -0.55);
+    for (const { parts, x, y } of page || [])
+      for (const [, m, c] of parts) add(m, o.inks[c], x, y, 0);
+    span = o.w * 1.08;
+    high = o.d * 1.08;
+  } else {
+    for (let i = 0; i < (view === "token" ? 1 : 3); i++)
+      piece(
+        id,
+        0,
+        view === "chain" ? i * 12.98 : 0,
+        view === "stack" ? i * h : 0,
+      );
+    span = view === "chain" ? 48 : 40;
+    high =
+      view === "stack"
+        ? 33
+        : view === "chain"
+          ? 46
+          : 25 + Number($("explode").value) * 1.15;
+  }
+  bounds = new T.Box3();
+  for (const m of objects) bounds.expandByObject(m);
+  position = bounds.getCenter(new T.Vector3());
+  if (last !== view) {
+    last = view;
+    home();
+  } else {
+    cam.position.sub(ctl.target).add(position);
+    ctl.target.copy(position);
+    ctl.update();
+    resize();
+  }
+  cut();
+  apply();
+  buttonText();
+}

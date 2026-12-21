@@ -24,6 +24,8 @@ for c,g in font.getBestCmap().items():
  pieces=[shape] if shape.geom_type=='Polygon' else list(shape.geoms)
  m=tm.util.concatenate([straight(p,0,.8) for p in pieces if p.area>1])
  if not m.is_volume: print("skipped",chr(c));continue
- out[chr(c)]={**tidy(m),'advance':gs[g].width,'bounds':shape.bounds}
+ try:mesh=tidy(m)
+ except AssertionError:print('bad',chr(c));continue
+ out[chr(c)]={**mesh,'advance':gs[g].width,'bounds':shape.bounds}
 print(len(out),out['+']['bounds'],out['1']['bounds'])
 write('font.json',out)

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Design magnetic chevron counters, custom labels and a matching printed travel case. Export 3MF, STL and OBJ locally."
+    />
+    <link rel="icon" href="./mark.svg" />
+    <title>Counter Studio · The Artificer's Workshop</title>
+    <script type="module" crossorigin src="./assets/index-vHl79tEy.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B9wYHC0Y.css">
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 56 60"
+          width="50"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+        >
+          <path
+            d="M28 2 52 16V44L28 58 4 44V16Z M28 2V16 M28 44V58 M4 16L14 22 M52 16L42 22 M4 44L14 38 M52 44L42 38"
+          />
+          <path
+            d="M12 23 28 14 44 23V31L28 22 12 31Z M12 35 28 26 44 35V43L28 34 12 43Z"
+            fill="currentColor"
+          />
+          <path d="m28 39 4 4-4 4-4-4Z" />
+        </svg>
+        <div>
+          <h1>Counter Studio</h1>
+          <div class="eyebrow">The Artificer’s Workshop</div>
+        </div>
+      </div>
+      <div class="toplinks">
+        <button id="info">Assembly guide</button
+        ><a
+          href="https://github.com/mauriciabad/counter-studio"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <main>
+      <article>
+        <section>
+          <div class="row">
+            <h2>Counter set</h2>
+            <span id="count"></span>
+          </div>
+          <div class="row">
+            <strong id="space"></strong
+            ><button class="link" id="see">View case ↗</button>
+          </div>
+          <div class="meter"><div id="fill"></div></div>
+          <nav id="presets"></nav>
+          <form id="custom">
+            <input
+              aria-label="Custom counter label"
+              id="word"
+              placeholder="Custom word, number or +3/+1"
+              maxlength="24"
+              required
+            /><button>+ Add</button>
+          </form>
+          <p id="error" role="status"></p>
+          <div id="items"></div>
+          <p>
+            Count each +1/+1 separately. A +2/+2 counter is a different kind.
+            Opposing +1/+1 and −1/−1 counters cancel in pairs when state-based
+            actions are checked.
+          </p>
+        </section>
+        <section id="fitcase">
+          <h2>Travel case</h2>
+          <div class="fields">
+            <label>Columns per side<select id="cols"></select></label
+            ><label>Tokens per stack<select id="height"></select></label>
+          </div>
+          <div class="row">
+            <label class="inline"
+              >Case <input type="color" id="casepaint" value="#355b85" /></label
+            ><label class="inline"
+              >Keys <input type="color" id="keypaint" value="#355b85"
+            /></label>
+          </div>
+          <p id="caseinfo"></p>
+          <button id="inspect">Inspect case in 3D</button>
+        </section>
+        <section>
+          <h2>Materials</h2>
+          <label
+            >Print colors<select id="palette">
+              <option>Two · contrasting details</option>
+              <option>Four · split power and toughness</option>
+            </select></label
+          >
+          <div id="paints" class="row"></div>
+          <div class="fields">
+            <label
+              >Axial discs<select id="mag">
+                <option value="3">Ø3 × 2 mm</option>
+                <option value="4">Ø4 × 2 mm</option>
+                <option value="">No magnets</option>
+              </select></label
+            ><label
+              >Hole allowance<select id="tol">
+                <option value="2">+0.20 mm</option>
+                <option value="4">+0.40 mm</option>
+              </select></label
+            >
+          </div>
+          <p id="shopping"></p>
+        </section>
+        <section>
+          <h2>Printer</h2>
+          <label>Build volume preset<select id="printer"></select></label>
+          <div class="fields three">
+            <label
+              >X · mm<input type="number" id="w" min="60" max="1200" /></label
+            ><label
+              >Y · mm<input type="number" id="d" min="60" max="1200" /></label
+            ><label
+              >Z · mm<input type="number" id="z" min="5" max="1500" /></label
+            ><label
+              >Nozzle<input
+                type="number"
+                id="nozzle"
+                min=".15"
+                max="1.2"
+                step=".05" /></label
+            ><label
+              >Layer<input
+                type="number"
+                id="layer"
+                min=".05"
+                max=".4"
+                step=".01" /></label
+            ><label
+              >Margin<input
+                type="number"
+                id="margin"
+                min="0"
+                max="150"
+                value="10"
+            /></label>
+          </div>
+          <p>
+            Rectangular beds, dimensions in mm. Choose the matching machine in
+            your slicer. Leave extra room for purge towers and keep-out zones.
+          </p>
+        </section>
+        <section>
+          <h2>Advanced geometry</h2>
+          <div class="fields three" id="advanced"></div>
+          <p>
+            Text and frame heights change stack spacing automatically. Larger
+            text may run into the border. Key width adjusts the friction fit.
+          </p>
+        </section>
+        <section>
+          <h2>Workshop settings</h2>
+          <div class="row">
+            <button id="save">Export JSON</button
+            ><label class="upload"
+              >Import JSON<input
+                id="read"
+                type="file"
+                accept=".json"
+                hidden /></label
+            ><button id="reset">Reset</button>
+          </div>
+          <p id="status" role="status"></p>
+        </section>
+      </article>
+      <aside>
+        <section id="viewer">
+          <div class="row">
+            <h2 id="heading"></h2>
+            <button id="expand">Expand ↗</button>
+          </div>
+          <nav id="tabs">
+            <button>Token</button><button>Chain</button><button>Stack</button
+            ><button>Case</button><button>Plate</button>
+          </nav>
+          <div class="scene">
+            <svg viewBox="-200 -200 400 400" aria-hidden="true">
+              <g fill="none" stroke="currentColor">
+                <circle r="189" />
+                <circle r="183" />
+                <circle r="155" />
+                <path
+                  d="M0 -187 162 94H-162Z M0 187 162 -94H-162Z M0 -187 187 0 0 187 -187 0Z"
+                />
+              </g></svg
+            ><canvas id="three"></canvas>
+            <div id="fallback" hidden>
+              WebGL 2 is unavailable. Try a hardware-accelerated browser. File
+              exports still work.
+            </div>
+            <div class="corner" id="size"></div>
+            <button id="reset3">↺ Fit</button>
+          </div>
+          <div class="tools" id="section">
+            <select aria-label="Section direction" id="axis">
+              <option value="off">Cross-section off</option>
+              <option value="z">Horizontal · Z</option>
+              <option value="x">Across · X</option>
+              <option value="y">Depth · Y</option></select
+            ><input
+              id="slide"
+              type="range"
+              min="0"
+              max="100"
+              step=".1"
+              value="48"
+              aria-label="Cut position"
+            /><output id="distance"></output>
+          </div>
+          <div class="tools" id="magtools">
+            <label class="inline"
+              ><input type="checkbox" id="discs" checked /> Magnets</label
+            ><span>Explode</span
+            ><input
+              id="explode"
+              type="range"
+              aria-label="Explode"
+              min="0"
+              max="11"
+              step=".25"
+              value="0"
+            />
+          </div>
+          <div class="tools" id="boxtools">
+            <button id="open">Close lid</button
+            ><button id="load">Unload tokens</button
+            ><label class="inline"
+              ><input type="checkbox" id="visible" checked /> Show tokens</label
+            >
+          </div>
+          <p id="caption"></p>
+          <div class="divider">✦</div>
+          <div class="row">
+            <h2>Export</h2>
+            <span id="total"></span>
+          </div>
+          <div class="fields">
+            <label
+              >Contents<select id="subject">
+                <option value="tokens">Counter set</option>
+                <option value="case">Case, lid & keys</option>
+                <option value="one">Selected counter</option>
+              </select></label
+            ><label
+              >Format<select id="format">
+                <option>3MF</option>
+                <option>STL</option>
+                <option>OBJ</option>
+              </select></label
+            >
+          </div>
+          <div class="row">
+            <select id="plate" aria-label="Plate number"></select
+            ><button id="viewplate">Preview plate</button>
+          </div>
+          <p id="warn"></p>
+          <button class="gold" id="download">Download 3MF</button
+          ><button id="share" hidden>Share file…</button>
+          <button id="bundle">All plates + settings · ZIP</button>
+          <p id="details"></p>
+        </section>
+      </aside>
+    </main>
+    <footer>
+      <a href="./CC0.txt">CC0 1.0</a> ·
+      <a href="./NOTICE.txt">Third-party notices</a> · Independent fan-made tool
+      · No affiliation with Wizards of the Coast · Your designs stay in this
+      browser.
+    </footer>
+    <dialog id="guide">
+      <button id="close" style="float: right">Close</button>
+      <h2>Assembly guide</h2>
+      <h3>Print one pair first</h3>
+      <p>
+        Keep all volumes grouped at 100% scale. Start with a 0.4 mm nozzle, 0.20
+        mm layers, variable-width walls and supports off. Black ends at 3.40 mm.
+        White details start at layer 18 and finish at 4.20 mm. Check thin
+        strokes and bridges in the sliced preview. The four-color option changes
+        filaments within the last four layers.
+      </p>
+      <h3>Insert magnets after printing</h3>
+      <p>
+        The underside has four stepped sockets. Print each token face up with
+        four little caps beside it. Remove any bridge strands. With the point up
+        and lettering facing you, both leading magnets have north up and both
+        rear magnets have south up. Turn the piece over left to right to insert
+        the discs. The colors in the exploded view show the two poles.
+      </p>
+      <p>
+        Keep the orientation identical across the set. Dry-fit two pieces and
+        test the chain and stack on a table. Bond each disc and its flush cap
+        with compatible epoxy. Let it cure fully. Do not use any piece with a
+        loose cap. Small magnets are dangerous if swallowed. Keep away from
+        children and pets.
+      </p>
+      <h3>Secure the travel case</h3>
+      <p>
+        Print the base upright and the cover upside down as arranged. Both keys
+        should lie flat. Use four walls and solid infill for the keys. Slide the
+        cover down with the slots aligned. Slide the narrow end of each printed
+        key through both slots and the end wall until snug. Push the tip from
+        the far side to release. Never force it. Lightly sand the tapered sides
+        if tight. Test retention before carrying. Print a spare key at slightly
+        larger width if loose.
+      </p>
+      <h3>Export</h3>
+      <p>
+        Download each plate separately. 3MF stores colors and parts. Confirm
+        filament slots after importing. STL combines the meshes without colors.
+        OBJ names the parts for editing. All coordinates are in millimeters.
+        These are models, not sliced machine instructions.
+      </p>
+    </dialog>
+  </body>
+</html>

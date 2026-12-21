@@ -1,0 +1,72 @@
+import { layout, labels, sets, pack, token, thickness } from "../src/design.js";
+import { file, stl, obj } from "../src/files.js";
+import assert from "node:assert/strict";
+import { unzipSync, strFromU8 } from "fflate";
+const o = {
+  n: 4,
+  h: 6,
+  text: 0.8,
+  rim: 0.8,
+  scale: 100,
+  key: 100,
+  headroom: 1,
+  pitch: 4,
+  mag: "32",
+  printer: "Creality Hi",
+  nozzle: 0.4,
+  layer: 0.2,
+  colors: ["#000000", "#FFFFFF"],
+  w: 260,
+  d: 260,
+  z: 300,
+  margin: 10,
+};
+function check(page) {
+  const boxes = [];
+  for (const { parts, x, y } of page) {
+    const points = parts.flatMap(([, m]) => m.v);
+    const vals = [0, 1, 2].map((k) => points.map((p) => p[k] + [x, y, 0][k]));
+    const box = vals.map((v) => [Math.min(...v), Math.max(...v)]);
+    assert(Math.abs(box[2][0]) < 0.0001);
+    for (let i = 0; i < 2; i++)
+      assert(
+        box[i][0] >= o.margin - 0.001 &&
+          box[i][1] <= [o.w, o.d][i] - o.margin + 0.001,
+        JSON.stringify(box),
+      );
+    for (const b of boxes)
+      assert(box.some(([lo, hi], i) => lo >= b[i][1] || hi <= b[i][0]));
+    boxes.push(box);
+  }
+}
+for (const [w, d] of [
+  [260, 260],
+  [180, 180],
+  [240, 125],
+  [310, 100],
+  [120, 120],
+]) {
+  o.w = w;
+  o.d = d;
+  for (o.n = 1; o.n <= 7; o.n++)
+    for (o.h = 2; o.h <= 10; o.h++) {
+      for (const p of layout(o, [], "case")) check(p);
+    }
+  for (const p of layout(o, labels, "tokens")) check(p);
+}
+o.w = 260;
+o.d = 260;
+for (o.mag of ["32", "42", "34", "44", ""]) {
+  const p = layout(o, ["+1/+1", "+1/+1", "Mana & Gold", "+2/+3"], "tokens")[0];
+  check(p);
+  const zip = unzipSync(file(p, o));
+  assert(!zip["Metadata/custom_gcode_per_layer.xml"]);
+  const xml = strFromU8(zip["3D/3dmodel.model"]);
+  assert(xml.includes("Mana &amp; Gold"));
+  assert.equal(
+    new Set([...xml.matchAll(/<item objectid="(\d+)"/g)].map((a) => a[1])).size,
+    p.length,
+  );
+  assert(stl(p).length > 1000 && obj(p).length > 1000);
+}
+console.log("Plate, placement, material & format checks passed.");
