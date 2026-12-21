@@ -184,3 +184,26 @@ for (o.keys of [false, true])
       check(layout(o, [], "case")[0]);
     }
 console.log("Verified lid variants, per-level counts and encoded pauses.");
+Object.assign(o, {
+  n: 4,
+  h: 6,
+  mag: "42",
+  align: true,
+  keys: true,
+  cover: true,
+  levels: [4],
+});
+const standard = layout(o, [], "case")[0];
+assert.deepEqual(
+  stops(standard, 0.2).map((s) => [s.before, s.z, s.count]),
+  [
+    [15, 3, 16],
+    [95, 19, 16],
+  ],
+);
+assert.deepEqual(magnetCount(o, 20), {
+  total: 112,
+  counters: 80,
+  base: 16,
+  divider: 16,
+});

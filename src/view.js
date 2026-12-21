@@ -41,7 +41,16 @@ function shape(k) {
   }
   return cache.get(k);
 }
-function add(k, color, x = 0, y = 0, z = 0, turn = 0, flip = false) {
+function add(
+  k,
+  color,
+  x = 0,
+  y = 0,
+  z = 0,
+  turn = 0,
+  flip = false,
+  paintKey = null,
+) {
   const geom = k.isBufferGeometry ? k : shape(k);
   const m = new T.Mesh(
     geom,
@@ -55,6 +64,7 @@ function add(k, color, x = 0, y = 0, z = 0, turn = 0, flip = false) {
   m.position.set(x, y, z);
   m.rotation.set(flip ? Math.PI : 0, 0, turn);
   scene.add(m);
+  m.userData.paintKey = paintKey;
   objects.push(m);
   const edges = new T.LineSegments(
     new T.EdgesGeometry(geom, 26),
@@ -68,6 +78,19 @@ function add(k, color, x = 0, y = 0, z = 0, turn = 0, flip = false) {
   m.add(edges);
 }
 const square = new T.PlaneGeometry(2500, 2500);
+// Paint in place on continuous picker input, preserving camera, clip and explosion.
+export function paint(o) {
+  for (const [i, m] of objects.entries()) {
+    const key = m.userData.paintKey;
+    if (key == null) continue;
+    m.material.color.set(typeof key === "number" ? o.colors[key] : o[key]);
+    if (caps[i] && !m.userData.tint)
+      caps[i].material.color
+        .copy(m.material.color)
+        .lerp(new T.Color(0xffae4e), 0.44);
+  }
+  render();
+}
 function makeCuts() {
   if (caps.length) return;
   objects.forEach((m, i) => {
@@ -210,6 +233,7 @@ const easing = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
 };
+let liftHeight = 0;
 let baseSpan = 0,
   baseHigh = 0;
 export function explodeCase() {
@@ -225,7 +249,7 @@ export function explodeCase() {
     cut();
   }
   span = baseSpan + 38 * t;
-  high = baseHigh + 126 * t;
+  high = baseHigh + 155 * t;
   apply();
   resize();
 }
@@ -256,15 +280,17 @@ function apply() {
     m.position.set(x, y, z);
     m.visible = true;
     if (kind === "base") {
-      m.position.z -= t * 28;
+      m.position.z -= t * 48;
     } else if (kind === "floor") {
-      m.position.z -= t * 14;
+      m.position.z -= t * 24;
     } else if (kind === "wall") {
-      m.position.y += (y < 22 ? -1 : 1) * t * 21;
+      // Bring the inner magnets clear of the divider and present them above
+      // its rim. Keep both rows and the selected Z spacing distinguishable.
+      m.position.y += (y < 22 ? -1 : 1) * 11 * t;
+      m.position.z += t * liftHeight;
     } else if (t && (kind === "lid" || kind === "pin")) {
       if (kind === "lid") {
-        m.position.z += t * 51;
-        m.position.y += t * 28;
+        m.visible = false;
       } else {
         m.position.y -= t * 59;
         m.position.z += t * 13;
@@ -279,7 +305,8 @@ function apply() {
     } else {
       m.position.y +=
         (kind === "near" ? -1 : 1) *
-        (t * 35 + easing(1 - loaded) * (high + 60));
+        (t * 54 + easing(1 - loaded) * (high + 60));
+      m.position.z += (kind === "near" ? -1 : 1) * t * 48;
       m.visible = loaded > 0.001;
     }
   }
@@ -339,6 +366,8 @@ export function show(id, o, view, ids, page) {
         y,
         z + (c ? gap * 1.1 : k === "Seal" ? gap * 0.92 : 0),
         turn,
+        false,
+        c,
       );
       if (view === "chain" && k === "Body")
         objects.at(-1).userData.tint = y === pitch ? 0xc2b696 : 0xe9dfbd;
@@ -366,8 +395,9 @@ export function show(id, o, view, ids, page) {
   }
   if (box) {
     const { tray, lid, key, width, depth, base, lift, rows, keys } = pack(o);
+    liftHeight = depth + 4;
     if (base) {
-      add(base, o.casepaint);
+      add(base, o.casepaint, 0, 0, 0, 0, false, "casepaint");
       remember(objects.length - 1, "base");
       if ($("baseDiscs").checked)
         for (const [x, y] of base.centers)
@@ -383,7 +413,7 @@ export function show(id, o, view, ids, page) {
             remember(objects.length - 1, "floor");
           }
     }
-    add(tray, o.casepaint);
+    add(tray, o.casepaint, 0, 0, 0, 0, false, "casepaint");
     if ($("wallDiscs").checked)
       for (const { centers, bottom } of rows)
         for (const [x, y] of centers)
@@ -399,11 +429,11 @@ export function show(id, o, view, ids, page) {
             remember(objects.length - 1, "wall");
           }
     if (o.cover) {
-      add(lid, o.casepaint, 0, 44, depth, 0, true);
+      add(lid, o.casepaint, 0, 44, depth, 0, true, "casepaint");
       remember(objects.length - 1, "lid");
       if (keys)
         for (const x of [4.5, width - 4.5]) {
-          add(key, o.keypaint, x, -6, 3.6 + lift);
+          add(key, o.keypaint, x, -6, 3.6 + lift, 0, false, "keypaint");
           remember(objects.length - 1, "pin");
         }
     } else {
@@ -431,12 +461,20 @@ export function show(id, o, view, ids, page) {
     baseSpan = span;
     const t = +$("spread").value / 100;
     span += t * 38;
-    high += t * 126;
+    high += t * 136;
   } else if (plate) {
     const bed = new T.BoxGeometry(o.w, o.d, 1);
     add(bed, 0x405253, o.w / 2, o.d / 2, -0.55);
     for (const { parts, x, y } of page || [])
-      for (const [, m, c] of parts) add(m, o.inks[c], x, y, 0);
+      for (const [name, m, c] of parts) {
+        const role =
+          name === "Key"
+            ? "keypaint"
+            : ["Tray", "Lid", "Alignment pockets"].includes(name)
+              ? "casepaint"
+              : c;
+        add(m, o.inks[c], x, y, 0, 0, false, role);
+      }
     span = o.w * 1.08;
     high = o.d * 1.08;
   } else {

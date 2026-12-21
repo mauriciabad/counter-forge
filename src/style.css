@@ -642,3 +642,15 @@ dialog p {
     font-size: 16px;
   }
 }
+#sheet {
+  flex: 1;
+  min-width: 100px;
+  font-size: 17px;
+}
+#plateNav {
+  display: flex;
+  flex-wrap: nowrap;
+}
+#levels button:first-child {
+  margin-right: 7px;
+}

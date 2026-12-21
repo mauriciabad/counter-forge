@@ -84,15 +84,20 @@ function printer() {
   machine.forEach((id, i) => ($(id).value = presets[$("printer").value][i]));
 }
 printer();
-let levels = [1];
+let levels = [4];
+let pendingPage = null;
 function pickLevels(next) {
   levels = [...new Set(next)].sort((a, b) => a - b);
-  $("spread").value = 0;
   switchTo("case");
 }
-$("none").onclick = () => pickLevels([]);
-$("every").onclick = () =>
+$("none").onclick = () => {
+  $("alignment").value = "off";
+  pickLevels([]);
+};
+$("every").onclick = () => {
+  $("alignment").value = "on";
   pickLevels(Array.from({ length: +$("height").value }, (_, i) => i + 1));
+};
 const fields = [
   "cols",
   "height",
@@ -328,7 +333,14 @@ function draw() {
   $("billTokens").textContent = counters;
   $("billBase").textContent = base;
   $("billWalls").textContent = divider;
-  $("levels").replaceChildren();
+  const floorButton = button("Base", () => {
+    $("alignment").value = o.align ? "off" : "on";
+    pickLevels(levels);
+  });
+  floorButton.disabled = !o.mag;
+  floorButton.setAttribute("aria-pressed", o.align);
+  floorButton.classList.toggle("on", o.align);
+  $("levels").replaceChildren(floorButton);
   for (let k = 1; k <= o.h; k++) {
     const b = button(String(k), () =>
       pickLevels(
@@ -391,7 +403,11 @@ function draw() {
     plate = view === "plate";
   const wanted = sub === "one" ? [current] : ids;
   pages = layout(o, wanted, sub);
-  const old = $("plate").selectedIndex;
+  const old =
+    pendingPage ??
+    ($("plate").dataset.kind === sub ? $("plate").selectedIndex : 0);
+  pendingPage = null;
+  $("plate").dataset.kind = sub;
   $("plate").replaceChildren();
   pages.forEach((p, i) =>
     $("plate").add(option("Plate " + (i + 1) + " / " + pages.length, i)),
@@ -400,6 +416,40 @@ function draw() {
     $("plate").selectedIndex = Math.min(Math.max(0, old), pages.length - 1);
   const ix = $("plate").selectedIndex,
     format = $("format").value;
+  $("plateNav").hidden = !plate;
+  $("viewplate").parentElement.hidden = plate;
+  if (plate) {
+    const menu = $("sheet");
+    menu.replaceChildren();
+    for (const kind of ["tokens", "case", ...(sub === "one" ? ["one"] : [])]) {
+      const stack = kind === sub ? pages : layout(o, ids, kind);
+      stack.forEach((items, i) => {
+        const name =
+          kind === "case"
+            ? [
+                ...new Set(
+                  items.map((item) =>
+                    item.label.startsWith("Lock") ? "Keys" : item.label,
+                  ),
+                ),
+              ].join(" + ")
+            : kind === "one"
+              ? current
+              : items.length + " counters";
+        menu.add(
+          option(
+            (kind === "one" ? "Selected only" : "Plate " + (menu.length + 1)) +
+              " · " +
+              name,
+            kind + ":" + i,
+          ),
+        );
+      });
+    }
+    menu.value = sub + ":" + ix;
+    $("prevSheet").disabled = menu.selectedIndex <= 0;
+    $("nextSheet").disabled = menu.selectedIndex >= menu.length - 1;
+  }
   const box = view === "case";
   o.inks = isBox
     ? !o.keys || o.casepaint === o.keypaint
@@ -450,7 +500,13 @@ function draw() {
     el.classList.toggle("on", views[i] === view),
   );
   $("download").textContent =
-    "Download " + format + (pages.length > 1 ? " · plate " + (ix + 1) : "");
+    "Download " +
+    format +
+    (plate && sub !== "one" && pages.length
+      ? " · plate " + ($("sheet").selectedIndex + 1)
+      : pages.length > 1
+        ? " · plate " + (ix + 1)
+        : "");
   $("download").disabled = !pages.length;
   $("share").hidden =
     !navigator.share ||
@@ -492,7 +548,7 @@ function draw() {
       ? ""
       : o.four
         ? " Four colors on one plate."
-        : " Change to white after 3.40 mm.");
+        : " Change to the detail filament after 3.40 mm.");
   for (const s of schedule) {
     const row = document.createElement("span");
     row.textContent =
@@ -564,11 +620,12 @@ $("save").onclick = () => save(settings(), "counter-forge.json");
 $("reset").onclick = () => {
   for (const k in initial) $(k).value = initial[k];
   custom = [];
-  levels = [1];
+  levels = [4];
   $("spread").value = 0;
   view = "token";
   $("subject").value = "tokens";
   $("axis").value = "off";
+  $("baseDiscs").checked = $("wallDiscs").checked = true;
   $("explode").value = 0;
   $("visible").checked = true;
   $("format").selectedIndex = 0;
@@ -588,6 +645,7 @@ $("read").onchange = async (e) => {
       throw Error();
     a.settings.wall ??= "0.9";
     a.settings.alignment ??= "off";
+    if (!["off", "on"].includes(a.settings.alignment)) throw Error();
     a.settings.shell ??= "travel";
     const valid = (k) =>
       typeof k === "string" &&
@@ -655,6 +713,17 @@ $("bundle").onclick = async () => {
 };
 for (const k of fields) {
   $(k).required = $(k).type === "number";
+  if ($(k).type === "color")
+    $(k).oninput = () => {
+      if (!o) return;
+      const next = config();
+      Object.assign(o, {
+        colors: next.colors,
+        casepaint: next.casepaint,
+        keypaint: next.keypaint,
+      });
+      viewer?.paint(o);
+    };
   $(k).onchange = () => {
     if (k === "printer") printer();
     if (machine.includes(k)) $("printer").value = "Custom";
@@ -710,8 +779,30 @@ $("axis").onchange = () => {
   else viewer?.cut();
 };
 [...$("tabs").children].forEach(
-  (el, i) => (el.onclick = () => switchTo(views[i])),
+  (el, i) =>
+    (el.onclick = () => {
+      if (views[i] === "plate") {
+        $("subject").value = ids.length ? "tokens" : "case";
+        $("plate").selectedIndex = 0;
+      }
+      switchTo(views[i]);
+    }),
 );
+$("sheet").onchange = () => {
+  const [kind, index] = $("sheet").value.split(":");
+  $("subject").value = kind;
+  pendingPage = Number(index);
+  draw();
+};
+for (const [id, d] of [
+  ["prevSheet", -1],
+  ["nextSheet", 1],
+])
+  $(id).onclick = () => {
+    $("sheet").selectedIndex += d;
+    $("sheet").onchange();
+  };
+
 $("see").onclick = $("inspect").onclick = () => switchTo("case");
 $("viewplate").onclick = () => switchTo("plate");
 $("info").onclick = () => $("guide").showModal();

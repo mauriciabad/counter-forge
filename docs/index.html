@@ -9,8 +9,8 @@
     />
     <link rel="icon" href="./mark.svg" />
     <title>Counter Forge · The Artificer's Workshop</title>
-    <script type="module" crossorigin src="./assets/index-BQmrmalI.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-fzrv3uyW.css">
+    <script type="module" crossorigin src="./assets/index-C8TEnAy9.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DkXd5j1x.css">
   </head>
   <body>
     <header>
@@ -97,21 +97,17 @@
               >Keys <input type="color" id="keypaint" value="#355b85"
             /></label>
           </div>
-          <label
-            >Base alignment<select id="alignment">
-              <option value="off">Off · plain floor</option>
-              <option value="on">On · two discs per stack</option>
-            </select></label
-          >
+          <input type="hidden" id="alignment" value="on" />
           <div class="wallPicker">
             <div class="row">
-              <strong>Inner wall magnets</strong
+              <strong>Case magnets</strong
               ><button id="none" class="link">Clear</button
-              ><button id="every" class="link">All levels</button>
+              ><button id="every" class="link">All</button>
             </div>
             <p>
-              Select any stack levels. Level 1 is the bottom counter. Each level
-              adds two magnets per stack, south up.
+              Select the base and any wall levels. Each position adds two discs
+              per stack. Base discs face north up. Wall discs face south up,
+              starting at level 1 beside the bottom counter.
             </p>
             <div id="levels"></div>
             <p id="levelinfo"></p>
@@ -237,6 +233,11 @@
             <button>Token</button><button>Chain</button><button>Stack</button
             ><button>Case</button><button>Plate</button>
           </nav>
+          <div class="tools" id="plateNav" hidden>
+            <button id="prevSheet" aria-label="Previous plate">←</button
+            ><select id="sheet" aria-label="Preview and download plate"></select
+            ><button id="nextSheet" aria-label="Next plate">→</button>
+          </div>
           <div class="scene">
             <svg viewBox="-200 -200 400 400" aria-hidden="true">
               <g fill="none" stroke="currentColor">
@@ -404,8 +405,8 @@
       <p>
         Table tray has no lid. Lift-off lid has no keys or holes and can come
         off when tilted. Travel uses friction keys. To eliminate all magnet
-        pockets, turn off base alignment and clear all wall levels. The count
-        includes empty positions and one case.
+        pockets, clear all case magnet positions. The count includes empty
+        positions and one case.
       </p>
       <h3>Inner wall magnets</h3>
       <p>
