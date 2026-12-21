@@ -1,6 +1,6 @@
-# Counter Studio
+# Counter Forge
 
-[Open the workshop](https://mauriciabad.github.io/counter-studio/)
+[Open the workshop](https://mauriciabad.github.io/counter-forge/)
 
 Build a set of magnetic tabletop counters and a matching two-sided case. All geometry and files are generated in your browser. Download individual plates as 3MF, binary STL or OBJ. The ZIP contains all plates in the chosen format and a JSON settings file. Import the JSON in Workshop settings to edit a design later.
 

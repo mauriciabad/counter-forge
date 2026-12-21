@@ -305,7 +305,7 @@ function draw() {
     ? pretty(width + 4.7) + " × 48.7 × " + pretty(depth) + " mm"
     : plate
       ? o.w + " × " + o.d + " mm"
-      : "29.84 × 18.13 × " + pretty(thickness(o)) + " mm";
+      : "29.84 × 17.59 × " + pretty(thickness(o)) + " mm";
   $("caption").textContent = box
     ? Math.min(count, capacity) +
       " of " +
@@ -392,7 +392,7 @@ function single() {
     sub = $("subject").value;
   return [
     asset(pages[i], sub, o, fmt),
-    "counter-studio-" + sub + "-" + (i + 1) + "." + fmt.toLowerCase(),
+    "counter-forge-" + sub + "-" + (i + 1) + "." + fmt.toLowerCase(),
   ];
 }
 $("download").onclick = () => save(...single());
@@ -408,7 +408,7 @@ $("share").onclick = async () => {
   }
 };
 const settings = () => JSON.stringify(design(), null, 2);
-$("save").onclick = () => save(settings(), "counter-studio.json");
+$("save").onclick = () => save(settings(), "counter-forge.json");
 $("reset").onclick = () => {
   for (const k in initial) $(k).value = initial[k];
   custom = [];
@@ -463,13 +463,13 @@ $("read").onchange = async (e) => {
     draw();
     $("status").textContent = "Settings loaded.";
   } catch {
-    $("status").textContent = "Choose a valid Counter Studio settings file.";
+    $("status").textContent = "Choose a valid Counter Forge settings file.";
   }
   input.value = "";
 };
 $("bundle").onclick = async () => {
   const fmt = $("format").value;
-  const data = { "counter-studio.json": strToU8(settings()) };
+  const data = { "counter-forge.json": strToU8(settings()) };
   const queue = ["tokens", "case"].map((k) => [k, layout(o, ids, k)]);
   if (!queue[1][1].length || (ids.length && !queue[0][1].length)) {
     $("status").textContent = "One or more parts will not fit this printer.";
@@ -485,7 +485,7 @@ $("bundle").onclick = async () => {
       data[k + "-" + (i + 1) + "." + fmt.toLowerCase()] =
         typeof a === "string" ? strToU8(a) : a;
     }
-  save(zipSync(data, { level: fmt === "3MF" ? 0 : 5 }), "counter-studio.zip");
+  save(zipSync(data, { level: fmt === "3MF" ? 0 : 5 }), "counter-forge.zip");
   $("bundle").disabled = false;
   $("status").textContent = "Set, case and settings exported.";
 };

@@ -109,8 +109,8 @@ export function file(items, opt) {
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
     "3D/3dmodel.model":
       '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">' +
-      (hi ? "Creality_Print V7.3.3 - Counter Studio" : "Counter Studio") +
-      '</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">Counter Studio</metadata><metadata name="Title">Counter Studio</metadata><resources>' +
+      (hi ? "Creality_Print V7.3.3 - Counter Forge" : "Counter Forge") +
+      '</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">Counter Forge</metadata><metadata name="Title">Counter Forge</metadata><resources>' +
       resources +
       "</resources><build>" +
       build +
@@ -153,7 +153,7 @@ export function file(items, opt) {
       meta("Application", "Creality_Print") +
       meta("AppVersion", "7.3.3.6461") +
       meta("FileVersion", "1.0") +
-      meta("Designer", "Counter Studio") +
+      meta("Designer", "Counter Forge") +
       "</config>";
   return zipSync(
     Object.fromEntries(
@@ -198,7 +198,7 @@ export function stl(items) {
   return out;
 }
 export function obj(items) {
-  let s = "# Counter Studio | millimeters\n",
+  let s = "# Counter Forge | millimeters\n",
     i = 1;
   for (const [j, { x, y, parts }] of items.entries())
     for (const [name, m] of parts) {

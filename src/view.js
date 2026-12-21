@@ -295,7 +295,7 @@ export function show(id, o, view, ids, page) {
     add(lid, o.casepaint, 0, 44, depth, 0, true);
     remember(objects.length - 1, "lid");
     for (const x of [4.5, width - 4.5]) {
-      add(key, o.keypaint, x, -4, 3.6);
+      add(key, o.keypaint, x, -6, 3.6);
       remember(objects.length - 1, "pin");
     }
     if ($("visible").checked) {
