@@ -1,10 +1,10 @@
 # Counter Forge
 
-[![Green +1/+1, blue Flying and red −1/−1 counters in the Apothecary stand. Insets show four magnets per counter and 24 in the stand.](images/counter-forge.jpg)](https://mauriciabad.github.io/counter-forge/)
+[![Green +1/+1, blue FLYING and red −1/−1 counters in the Apothecary stand. Insets show four magnets per counter and 24 in the stand.](images/counter-forge.jpg)](https://mauriciabad.github.io/counter-forge/)
 
 [Open the workshop](https://mauriciabad.github.io/counter-forge/)
 
-Design magnetic counters for Magic: The Gathering. Customize the labels, colors and size of your stand or travel case. The cover shows several color combinations. Use a separate plate for each body color. The insets show four magnets sealed inside each counter and 24 in the default Apothecary stand. Each piece prints as a unit. All geometry and files are generated in your browser. Download individual plates as 3MF, binary STL or OBJ. The ZIP contains all plates in the chosen format and a JSON settings file. Import the JSON in Workshop settings to edit a design later.
+Design magnetic counters for Magic: The Gathering. Customize the labels, colors and size of your stand or travel case. Built-in abilities print in uppercase. Custom labels keep the capitalization you enter. The cover shows several color combinations. Use a separate plate for each body color. The insets show four magnets sealed inside each counter and 24 in the default Apothecary stand. Each piece prints as a unit. All geometry and files are generated in your browser. Download individual plates as 3MF, binary STL or OBJ. The ZIP contains all plates in the chosen format and a JSON settings file. Import the JSON in Workshop settings to edit a design later.
 
 ## First print
 

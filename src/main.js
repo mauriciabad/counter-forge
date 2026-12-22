@@ -14,6 +14,7 @@ import {
   thickness,
   magnetCount,
   unsupported,
+  restoreLabels,
 } from "./design.js";
 import { file, stl, obj, stops } from "./files.js";
 const $ = (id) => document.getElementById(id);
@@ -703,12 +704,8 @@ $("read").onchange = async (e) => {
         throw Error();
     }
     for (const k of fields) $(k).value = a.settings[k];
-    custom = [
-      ...new Set([...a.custom, ...a.counts.map((t) => t[0]), a.current]),
-    ].filter((k) => !labels.includes(k));
+    ({ counts, current, custom } = restoreLabels(a));
     levels = [...new Set(a.levels)].sort((a, b) => a - b);
-    counts = new Map(a.counts);
-    current = a.current;
     active = "";
     list();
     draw();

@@ -37,27 +37,27 @@ export const sets = {
   Starter: {
     "+1/+1": 12,
     "-1/-1": 4,
-    Flying: 1,
-    Trample: 1,
-    Vigilance: 1,
-    Lifelink: 1,
+    FLYING: 1,
+    TRAMPLE: 1,
+    VIGILANCE: 1,
+    LIFELINK: 1,
   },
   "Test pair": { "+1/+1": 2 },
   Counters: { "+1/+1": 20, "-1/-1": 8 },
   Abilities: Object.fromEntries(
     [
-      "Flying",
-      "Trample",
-      "Vigilance",
-      "Lifelink",
-      "Deathtouch",
-      "Haste",
-      "Hexproof",
-      "Indestructible",
-      "Menace",
-      "Reach",
-      "First strike",
-      "Double strike",
+      "FLYING",
+      "TRAMPLE",
+      "VIGILANCE",
+      "LIFELINK",
+      "DEATHTOUCH",
+      "HASTE",
+      "HEXPROOF",
+      "INDESTRUCTIBLE",
+      "MENACE",
+      "REACH",
+      "FIRST STRIKE",
+      "DOUBLE STRIKE",
     ].map((k) => [k, 2]),
   ),
   Clear: {},
@@ -74,6 +74,34 @@ export const labels = [
     ),
   ]),
 ];
+// Earlier settings used sentence case for built-in abilities. Free input
+// is case-sensitive, even when it spells the name of a built-in ability.
+export function restoreLabels({ counts, custom, current }) {
+  const original = new Map(counts);
+  const renamed = new Map();
+  for (const ability of Object.keys(sets.Abilities)) {
+    const old = ability[0] + ability.slice(1).toLowerCase();
+    if (custom.includes(old)) continue;
+    // Keep distinct entries if merging them would exceed the quantity limit.
+    const total = (original.get(old) || 0) + (original.get(ability) || 0);
+    if (total > 99) continue;
+    if (current === old) current = ability;
+    renamed.set(old, ability);
+  }
+  // Preserve plate order and combine labels that now print identically.
+  const values = new Map();
+  for (const [label, count] of original) {
+    const key = renamed.get(label) ?? label;
+    values.set(key, (values.get(key) ?? 0) + count);
+  }
+  return {
+    counts: values,
+    current,
+    custom: [...new Set([...custom, ...values.keys(), current])].filter(
+      (label) => !labels.includes(label),
+    ),
+  };
+}
 export function unsupported(label) {
   return [...label].filter((k) => k !== " " && !font[k]);
 }

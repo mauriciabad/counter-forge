@@ -1,4 +1,12 @@
-import { layout, labels, sets, pack, token, thickness } from "../src/design.js";
+import {
+  layout,
+  labels,
+  sets,
+  pack,
+  token,
+  thickness,
+  restoreLabels,
+} from "../src/design.js";
 import { file, stl, obj } from "../src/files.js";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
@@ -21,6 +29,42 @@ const o = {
   z: 300,
   margin: 10,
 };
+for (const name of Object.keys(sets.Abilities)) {
+  assert.equal(name, name.toUpperCase());
+  assert(token(name, o).at(-1)[1].v.length > 0);
+}
+assert(Object.keys(sets.Starter).every((k) => k === k.toUpperCase()));
+assert.notDeepEqual(
+  token("Flying", o).at(-1)[1].v,
+  token("FLYING", o).at(-1)[1].v,
+);
+const mixed = restoreLabels({
+  counts: [
+    ["Flying", 2],
+    ["FLYING", 1],
+    ["First strike", 1],
+    ["myMark", 3],
+  ],
+  custom: ["Flying", "myMark"],
+  current: "Flying",
+});
+assert.deepEqual(mixed.custom, ["Flying", "myMark"]);
+assert.equal(mixed.current, "Flying");
+assert.equal(mixed.counts.get("Flying"), 2);
+assert.equal(mixed.counts.get("FLYING"), 1);
+assert.equal(mixed.counts.get("FIRST STRIKE"), 1);
+assert.equal(mixed.counts.get("myMark"), 3);
+const previous = restoreLabels({
+  counts: [
+    ["Flying", 2],
+    ["FLYING", 1],
+  ],
+  custom: ["FLYING"],
+  current: "Flying",
+});
+assert.equal(previous.counts.get("FLYING"), 3);
+assert.equal(previous.current, "FLYING");
+
 function check(page, bed = o) {
   const boxes = [];
   for (const { parts, x, y } of page) {
